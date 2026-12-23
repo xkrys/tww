@@ -6,9 +6,9 @@ The app starts at a mandatory sign-in gate and only opens after Supabase confirm
 
 ## Current setup status
 
-The staging Supabase project and Discord OAuth provider are configured for local development, but the access migration and `sync-sources` Edge Function have not been deployed there. Verify the staging schema, existing data, migration history, and RLS policies with an administrator before making database changes. No real roster, hive, schedule, or records are included in this public repository.
+The Supabase project configured in the local `.env.local` is the first project created for live use and must be treated as production. The access migration and `sync-sources` Edge Function have not been verified against its schema or data. The `alliance_role` RPC was previously missing from the API schema cache, and the `sync-sources` endpoint returned 404. No database changes have been made. No real roster, hive, schedule, or records are included in this public repository.
 
-The schema in `supabase/migrations/202612230001_access.sql` and the `sync-sources` Edge Function have not been tested against a provisioned Supabase project. Do not apply the migration or deploy private data until staging authentication, access policies, and provider sync have been verified.
+Do not apply the migration, deploy the Edge Function, change Auth/CORS settings, or seed data until a Supabase administrator inspects the live project's existing schema, data, migration history, backups, and RLS policies and approves the exact change. Passing local policy tests does not validate production security.
 
 ## Local development and checks
 
@@ -19,11 +19,11 @@ npm test
 npm run build
 ```
 
-Vite serves the app locally at its development URL. The production build is written to `dist/` with the `/tww/` asset base used by `https://xkrys.github.io/tww/`. `VITE_BASE_PATH` can override the asset base; use `/` for a separate staging host.
+Vite serves the app locally at its development URL. The production build is written to `dist/` with the `/tww/` asset base used by `https://xkrys.github.io/tww/`. `VITE_BASE_PATH` can override the asset base; use `/` for a separate preview host.
 
-The existing production Pages site is served from the `sd62829-stla-alliance-website` branch root. GitHub Pages provides one site for this repository, so switching its source or deploying a Vite Pages workflow would replace the existing site. Keep production Pages unchanged and use a separate static-host project or a separate Pages repository/site for staging. The new `dev` branch does not itself create a separate deployment.
+The existing production Pages site is served from the `sd62829-stla-alliance-website` branch root. GitHub Pages provides one site for this repository, so switching its source or deploying a Vite Pages workflow would replace the existing site. Keep production Pages unchanged and use a separate static-host project or a separate Pages repository/site for a preview. The new `dev` branch does not itself create a separate deployment.
 
-### Staging preview hosting
+### Separate-host preview
 
 Build and test the frontend for a separate-origin preview with:
 
@@ -33,18 +33,18 @@ npm test
 VITE_BASE_PATH=/ npm run build
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as public build-time variables on that staging host. Add the preview URL to the staging Supabase Auth redirect allowlist and the Discord OAuth callback configuration. Do not publish until staging access policies are verified. No separate hosting provider or deployment credentials are configured in this repository, so this setup does not deploy or alter the production Pages site.
+The configured Supabase project is live production, not staging. Do not publish a preview that connects to it until an administrator verifies production access policies and approves the test scope. After approval, set only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` build variables on the separate host and add its URL to the Supabase Auth redirect allowlist and Discord OAuth callback configuration. No separate hosting provider or deployment credentials are configured in this repository, so this setup does not deploy or alter the production Pages site.
 
 The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `http://127.0.0.1:5173` and local preview on port `8000`. Its preflight permits the `x-client-info` header sent by Supabase JS.
 
-For local testing, `.env.local` may provide `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; Vite embeds these public values in the browser bundle. The file is ignored by Git. `public/config.js` remains available for static hosting. The browser key must be protected by tested row-level security. Never put a service-role key, provider API key, password, or private alliance data in the client or this repository.
+`.env.local` may provide `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; Vite embeds these public values in the browser bundle. The currently identified `.env.local` points to live production, so any local or hosted build using it is a production client and must not be used for writes before an administrator verifies access controls. The file is ignored by Git. `public/config.js` remains available for static hosting. The browser key must be protected by tested row-level security. Never put a service-role key, provider API key, password, or private alliance data in the client or this repository.
 
 ## Supabase setup
 
-1. Configure the staging Supabase project and Discord OAuth. Add the staging preview URL and local development URL to the provider and Supabase redirect allowlists; preserve the production redirect configuration.
+1. Treat the project configured in `.env.local` as production. Before connecting a preview or changing OAuth settings, have an administrator verify its access policies and approve the allowed test scope. Preserve the existing production redirect configuration unless a specific change is approved.
 2. Enable anonymous sign-in for members using the shared-password gate. Council/admin accounts must sign in with Discord and receive roles through the private `alliance_private.roles` table. Never grant a role based on a selected player name.
 3. Configure `public/config.js` with the project URL and public publishable/anon key. These values are visible to site visitors; row-level security is mandatory.
-4. Link the Supabase CLI to the verified staging project. Inspect migration history and review the remote schema/data/RLS before applying anything:
+4. Link the Supabase CLI to the verified production project only after admin access is available. Inspect migration history and review the remote schema/data/RLS and backup before applying anything:
 
    ```sh
    supabase link --project-ref <project-ref>
@@ -74,7 +74,7 @@ For local testing, `.env.local` may provide `VITE_SUPABASE_URL` and `VITE_SUPABA
    Supabase supplies `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. The sync function verifies the caller's Discord-backed council/admin role before using its server-side service-role key.
 6. Bootstrap the first admin only after verifying the Discord-linked Supabase Auth user ID in the provider dashboard. Insert that ID as `admin` into `alliance_private.roles` using the privileged SQL editor.
 7. Link a verified Supabase Auth user to their provider roster ID in `public.alliance_player_links`. Council/admin roles can manage links; confirm identity before creating a link. The profile page shows an empty state until a link exists.
-8. Test Discord sign-in, member unlock, unauthorized access, profile linking, and provider sync against staging. Configure rate limiting/CAPTCHA for the shared-password flow and complete a security review before production data is loaded.
+8. Test Discord sign-in, member unlock, unauthorized access, profile linking, and provider sync against production only after an administrator approves the plan and verifies security. Configure rate limiting/CAPTCHA for the shared-password flow before exposing it.
 
 ## Data behavior
 
