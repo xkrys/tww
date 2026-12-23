@@ -6,9 +6,9 @@ The app starts at a mandatory sign-in gate and only opens after Supabase confirm
 
 ## Current setup status
 
-The Supabase project configured in the local `.env.local` is the first project created for live use and must be treated as production. The access migration and `sync-sources` Edge Function have not been verified against its schema or data. The `alliance_role` RPC was previously missing from the API schema cache, and the `sync-sources` endpoint returned 404. No database changes have been made. No real roster, hive, schedule, or records are included in this public repository.
+The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) has been applied to its previously empty application schema. It created the private access tables, empty app tables, RLS policies, and role RPCs; it did not seed app data or alter Discord OAuth/Auth provider settings. The remote migration ledger records this version and the CLI dry-run reports no pending migrations. The `sync-sources` Edge Function and a separate mobile preview host are not deployed.
 
-Do not apply the migration, deploy the Edge Function, change Auth/CORS settings, or seed data until a Supabase administrator inspects the live project's existing schema, data, migration history, backups, and RLS policies and approves the exact change. Passing local policy tests does not validate production security.
+Do not reapply or edit the initial migration; use a new versioned migration for future schema changes. The Supabase Security Advisor flags authenticated `SECURITY DEFINER` RPCs and policies available to authenticated sessions, including anonymous member sessions. Those paths are intentional and guarded by function role checks and RLS; the `anon` database role has no direct reads of app tables or execution of app RPCs. The shared-password member flow still needs abuse protections before broad exposure. Passing local policy tests does not validate future production changes.
 
 ## Local development and checks
 
@@ -44,7 +44,7 @@ The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `
 1. Treat the project configured in `.env.local` as production. Before connecting a preview or changing OAuth settings, have an administrator verify its access policies and approve the allowed test scope. Preserve the existing production redirect configuration unless a specific change is approved.
 2. Enable anonymous sign-in for members using the shared-password gate. Council/admin accounts must sign in with Discord and receive roles through the private `alliance_private.roles` table. Never grant a role based on a selected player name.
 3. Configure `public/config.js` with the project URL and public publishable/anon key. These values are visible to site visitors; row-level security is mandatory.
-4. Link the Supabase CLI to the verified production project only after admin access is available. Inspect migration history and review the remote schema/data/RLS and backup before applying anything:
+4. The initial access migration is already applied to the configured production project. For future schema changes, add a new versioned migration, inspect the remote history and access policies, and dry-run before applying:
 
    ```sh
    supabase link --project-ref <project-ref>
