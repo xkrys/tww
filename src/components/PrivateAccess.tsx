@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { AllianceRole, TabName } from "../types";
 import {
@@ -22,12 +22,8 @@ export interface PrivateAccessState {
   status: string;
   accessResolved: boolean;
   working: boolean;
-  memberPassword: string;
-  setMemberPassword: (value: string) => void;
   signInWithDiscord: () => Promise<void>;
-  startMemberSession: () => Promise<void>;
   signOut: () => Promise<void>;
-  unlockMemberAccess: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   syncSources: () => Promise<void>;
 }
 
@@ -41,7 +37,6 @@ export function usePrivateAccess(): PrivateAccessState {
   const [status, setStatus] = useState(INITIAL_STATUS);
   const [accessResolved, setAccessResolved] = useState(false);
   const [working, setWorking] = useState(false);
-  const [memberPassword, setMemberPassword] = useState("");
 
   const refreshAccess = useCallback(async (nextSession: Session | null) => {
     const request = ++generation.current;
@@ -67,10 +62,7 @@ export function usePrivateAccess(): PrivateAccessState {
       if (!isCurrent()) return;
 
       if (!roleData) {
-        const isAnonymous = Boolean(nextSession.user.is_anonymous);
-        setStatus(isAnonymous
-          ? "Enter the member password to unlock data for this session."
-          : "This Discord account has no alliance role. Contact an administrator.");
+        setStatus("This sign-in has no authorized Discord alliance role. Sign in with Discord or contact an administrator.");
         setAccessResolved(true);
         return;
       }
@@ -140,20 +132,6 @@ export function usePrivateAccess(): PrivateAccessState {
     }
   }, [client]);
 
-  const startMemberSession = useCallback(async () => {
-    if (!client) return;
-    setWorking(true);
-    setStatus("Starting a private member session...");
-    try {
-      const { error } = await client.auth.signInAnonymously();
-      if (error) throw error;
-    } catch (error) {
-      reportAccessError(error, setStatus);
-    } finally {
-      setWorking(false);
-    }
-  }, [client]);
-
   const signOut = useCallback(async () => {
     if (!client) return;
     setWorking(true);
@@ -167,29 +145,6 @@ export function usePrivateAccess(): PrivateAccessState {
       setWorking(false);
     }
   }, [client, refreshAccess]);
-
-  const unlockMemberAccess = useCallback(async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!client) return;
-    setWorking(true);
-    try {
-      const { data: accepted, error } = await client.rpc("unlock_alliance", { candidate: memberPassword });
-      setMemberPassword("");
-      if (error) throw error;
-      if (!accepted) {
-        setStatus("The password was not accepted. Check with an administrator if access remains locked.");
-        return;
-      }
-      const { data: sessionData, error: sessionError } = await client.auth.getSession();
-      if (sessionError) throw sessionError;
-      await refreshAccess(sessionData.session);
-    } catch (error) {
-      setMemberPassword("");
-      reportAccessError(error, setStatus);
-    } finally {
-      setWorking(false);
-    }
-  }, [client, memberPassword, refreshAccess]);
 
   const userId = session?.user.id;
   const syncSources = useCallback(async () => {
@@ -221,12 +176,8 @@ export function usePrivateAccess(): PrivateAccessState {
     status,
     accessResolved,
     working,
-    memberPassword,
-    setMemberPassword,
     signInWithDiscord,
-    startMemberSession,
     signOut,
-    unlockMemberAccess,
     syncSources,
   };
 }
@@ -254,43 +205,22 @@ interface AccessNoticeProps {
 }
 
 export function AccessNotice({ access, mode = "dashboard" }: AccessNoticeProps) {
-  const showMemberForm = Boolean(access.session?.user.is_anonymous && access.accessResolved && !access.role);
   const content = (
     <>
       <div className="private-access-content">
         <strong>{mode === "gate" ? "Sign-in required" : "Private alliance access"}</strong>
         <p role="status" aria-live="polite">{access.status}</p>
         <div className="private-access-actions">
-          {!access.session && <>
+          {(!access.session || !access.role) &&
             <button className="btn btn-small" type="button" disabled={!access.client || access.working} onClick={() => void access.signInWithDiscord()}>
               Sign in with Discord
-            </button>
-            <button className="btn btn-small" type="button" disabled={!access.client || access.working} onClick={() => void access.startMemberSession()}>
-              Member access
-            </button>
-          </>}
+            </button>}
           {access.session && <button className="btn btn-small btn-ghost" type="button" disabled={access.working} onClick={() => void access.signOut()}>Sign out</button>}
           {mode === "dashboard" && (access.role === "admin" || access.role === "council") &&
             <button className="btn btn-small" type="button" disabled={access.working} onClick={() => void access.syncSources()}>
               Sync roster &amp; map
             </button>}
         </div>
-        {showMemberForm && (
-          <form className="member-access-form" onSubmit={(event) => void access.unlockMemberAccess(event)}>
-            <label htmlFor="member-password">Alliance member password</label>
-            <input
-              id="member-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              maxLength={72}
-              required
-              value={access.memberPassword}
-              onChange={(event) => access.setMemberPassword(event.currentTarget.value)}
-            />
-            <button className="btn btn-small btn-primary" type="submit" disabled={access.working}>Unlock private data</button>
-          </form>
-        )}
       </div>
     </>
   );
@@ -446,7 +376,7 @@ interface PrivateTableProps<T> {
 function PrivateTable<T>({ title, state, emptyMessage, columns }: PrivateTableProps<T>) {
   let content: ReactNode;
   if (state.status === "locked") {
-    content = <p className="muted">Sign in with Discord or use member access to view private alliance data.</p>;
+    content = <p className="muted">Sign in with Discord to view private alliance data.</p>;
   } else if (state.status === "loading") {
     content = <p className="muted" role="status">Loading private alliance data...</p>;
   } else if (state.status === "error") {

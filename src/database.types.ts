@@ -65,10 +65,6 @@ export interface Database {
         Args: Record<string, never>;
         Returns: "member" | "council" | "admin" | null;
       };
-      unlock_alliance: {
-        Args: { candidate: string };
-        Returns: boolean;
-      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

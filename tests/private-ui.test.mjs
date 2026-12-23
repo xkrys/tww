@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "../src/App.tsx";
-import { PrivateDataPanels, reportAccessError } from "../src/components/PrivateAccess.tsx";
+import { AccessNotice, PrivateDataPanels, reportAccessError } from "../src/components/PrivateAccess.tsx";
 import { emptyPrivateData } from "../src/lib/private-data.ts";
 import { createTwwSupabaseClient } from "../src/lib/supabase.ts";
 
@@ -16,12 +16,8 @@ function accessState() {
     status: "Private data is not configured.",
     accessResolved: true,
     working: false,
-    memberPassword: "",
-    setMemberPassword() {},
     signInWithDiscord: async () => {},
-    startMemberSession: async () => {},
     signOut: async () => {},
-    unlockMemberAccess: async () => {},
     syncSources: async () => {},
   };
 }
@@ -71,6 +67,20 @@ test("the app requires authorized sign-in before showing the dashboard", () => {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
   }
+});
+
+test("the access gate requires Discord sign-in without a member-access alternative", () => {
+  const access = accessState();
+  const gateMarkup = renderToStaticMarkup(createElement(AccessNotice, { access, mode: "gate" }));
+  const panelMarkup = renderToStaticMarkup(createElement(PrivateDataPanels, {
+    activeTab: "roster",
+    data: emptyPrivateData("locked"),
+    access,
+  }));
+  const markup = `${gateMarkup}${panelMarkup}`;
+
+  assert.match(gateMarkup, /Sign in with Discord/);
+  assert.doesNotMatch(markup, /Member access|Alliance member password|Unlock private data|use member access/i);
 });
 
 test("reuses one Supabase client across repeated initialization", () => {

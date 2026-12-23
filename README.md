@@ -6,9 +6,9 @@ The app starts at a mandatory sign-in gate and only opens after Supabase confirm
 
 ## Current setup status
 
-The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) has been applied to its previously empty application schema. It created the private access tables, empty app tables, RLS policies, and role RPCs; it did not seed app data or alter Discord OAuth/Auth provider settings. The remote migration ledger records this version and the CLI dry-run reports no pending migrations. The `sync-sources` Edge Function and a separate mobile preview host are not deployed.
+The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) and Discord-only forward migration (`202612230002_require_discord_provider.sql`) are applied. The forward migration preserves app data, role assignments, and legacy private-table rows while removing shared-password RPCs and requiring a Discord provider claim plus an assigned role. The existing admin role is intact; preflight confirmed there were no app rows or legacy password/grant rows. All seven public app tables have RLS enabled. The `sync-sources` Edge Function and a separate mobile preview host are not deployed.
 
-Do not reapply or edit the initial migration; use a new versioned migration for future schema changes. The Supabase Security Advisor flags authenticated `SECURITY DEFINER` RPCs and policies available to authenticated sessions, including anonymous member sessions. Those paths are intentional and guarded by function role checks and RLS; the `anon` database role has no direct reads of app tables or execution of app RPCs. The shared-password member flow still needs abuse protections before broad exposure. Passing local policy tests does not validate future production changes.
+Do not reapply or edit the initial migration; use a new versioned migration for future schema changes. The Supabase Security Advisor flags authenticated `SECURITY DEFINER` RPCs and policies available to authenticated sessions. Database role checks require the current JWT provider to be Discord and the user to have an assigned alliance role; the `anon` database role has no direct reads of app tables or execution of app RPCs. Passing local policy tests does not validate future production changes.
 
 ## Local development and checks
 
@@ -42,9 +42,9 @@ The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `
 ## Supabase setup
 
 1. Treat the project configured in `.env.local` as production. Before connecting a preview or changing OAuth settings, have an administrator verify its access policies and approve the allowed test scope. Preserve the existing production redirect configuration unless a specific change is approved.
-2. Enable anonymous sign-in for members using the shared-password gate. Council/admin accounts must sign in with Discord and receive roles through the private `alliance_private.roles` table. Never grant a role based on a selected player name.
+2. The app uses Discord sign-in only. Do not enable anonymous sign-in or a shared-password alternative. Every private-data request also requires a Discord provider claim and an explicit role in the private `alliance_private.roles` table. Never grant a role based on a selected player name.
 3. Configure `public/config.js` with the project URL and public publishable/anon key. These values are visible to site visitors; row-level security is mandatory.
-4. The initial access migration is already applied to the configured production project. For future schema changes, add a new versioned migration, inspect the remote history and access policies, and dry-run before applying:
+4. Access migrations through `202612230002_require_discord_provider.sql` are applied to the configured production project. For future schema changes, add a new versioned migration, inspect the remote history and access policies, and dry-run before applying:
 
    ```sh
    supabase link --project-ref <project-ref>
@@ -74,7 +74,7 @@ The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `
    Supabase supplies `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. The sync function verifies the caller's Discord-backed council/admin role before using its server-side service-role key.
 6. Bootstrap the first admin only after verifying the Discord-linked Supabase Auth user ID in the provider dashboard. Insert that ID as `admin` into `alliance_private.roles` using the privileged SQL editor.
 7. Link a verified Supabase Auth user to their provider roster ID in `public.alliance_player_links`. Council/admin roles can manage links; confirm identity before creating a link. The profile page shows an empty state until a link exists.
-8. Test Discord sign-in, member unlock, unauthorized access, profile linking, and provider sync against production only after an administrator approves the plan and verifies security. Configure rate limiting/CAPTCHA for the shared-password flow before exposing it.
+8. Test Discord sign-in, assigned-member access, denial for unassigned or non-Discord sessions, profile linking, and provider sync against production only after an administrator approves the plan and verifies security.
 
 ## Data behavior
 
