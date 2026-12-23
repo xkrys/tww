@@ -1,3 +1,4 @@
+/** @returns {Promise<{authorized: true, userId: string} | {authorized: false, status: number, message: string}>} */
 export async function verifySyncAccess(userClient, accessToken) {
   const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
   if (userError || !userData.user) {
