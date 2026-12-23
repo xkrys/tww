@@ -1,74 +1,58 @@
 const STORAGE_KEY = "tww_bt_calc_v1";
 
 const state = {
-  roster: null,
-  hive: null,
-  schedule: null,
-  records: null,
-  sortKey: "powerRank",
-  sortAsc: true,
-  hiveMode: "assigned",
-  btRecordTab: "bt1",
   calc: {
     marches: 6,
-    rallyCap: 120000,
-    joinCap: 80000,
+    rallyCap: 0,
+    joinCap: 0,
     ratioInf: 10,
     ratioCav: 10,
     ratioArc: 80,
-    poolInf: 97528,
-    poolCav: 78579,
-    poolArc: 128568,
+    poolInf: 0,
+    poolCav: 0,
+    poolArc: 0,
   },
 };
 
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
-const fmtCompact = (n) => {
-  const num = Number(n) || 0;
-  if (num >= 1e9) return (num / 1e9).toFixed(2) + "B";
-  if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
-  if (num >= 1e3) return (num / 1e3).toFixed(1) + "K";
-  return String(num);
-};
-
-async function init() {
+function init() {
   loadCalcFromStorage();
   bindNavigation();
   bindCalculator();
   bindScreenshotOCR();
 
-  const [roster, hive, schedule, records] = await Promise.all([
-    fetch("data/roster.json").then((r) => r.json()),
-    fetch("data/hive.json").then((r) => r.json()),
-    fetch("data/bt_schedule.json").then((r) => r.json()),
-    fetch("data/bt_records.json").then((r) => r.json()),
-  ]);
-
-  state.roster = roster;
-  state.hive = hive;
-  state.schedule = schedule;
-  state.records = records;
-
-  document.getElementById("meta-members").textContent = roster.meta.activeCount;
-  document.getElementById("meta-updated").textContent = roster.meta.lastUpdate;
-
-  renderRoster();
-  renderHive();
-  renderSchedule();
-  renderRecords();
+  for (const section of ["roster", "hive", "schedule", "records"]) {
+    const panel = document.getElementById(`tab-${section}`);
+    panel.classList.add("unavailable");
+    const notice = document.createElement("div");
+    notice.className = "card service-unavailable";
+    const heading = document.createElement("h2");
+    heading.textContent = "Alliance data unavailable";
+    const detail = document.createElement("p");
+    detail.textContent = "This section requires a private backend and member access. It is not connected yet.";
+    notice.append(heading, detail);
+    panel.append(notice);
+  }
 }
 
 function bindNavigation() {
-  document.querySelectorAll(".tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      btn.setAttribute("aria-selected", "true");
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+  function activateTab(name) {
+    document.querySelectorAll(".tab").forEach((button) => {
+      const active = button.dataset.tab === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+    document.getElementById(`tab-${name}`).classList.add("active");
+  }
+
+  document.querySelectorAll(".tab").forEach((button) => {
+    button.addEventListener("click", () => activateTab(button.dataset.tab));
+  });
+  document.querySelectorAll("[data-open-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      activateTab(button.dataset.openTab);
+      document.getElementById("main").scrollIntoView({ block: "start" });
     });
   });
 }
@@ -129,12 +113,17 @@ function bindCalculator() {
     location.reload();
   });
 
-  document.getElementById("btn-copy-loadout").addEventListener("click", () => {
+  document.getElementById("btn-copy-loadout").addEventListener("click", async () => {
     const text = buildClipboardSummary();
-    navigator.clipboard?.writeText(text);
     const btn = document.getElementById("btn-copy-loadout");
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = "Copy Loadout"), 1500);
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied!";
+    } catch {
+      btn.textContent = "Copy unavailable";
+    }
+    setTimeout(() => (btn.textContent = "Copy loadout"), 2000);
   });
 
   recalc();
@@ -241,7 +230,9 @@ function recalc() {
     .join("");
 
   const shortages = types.filter((t) => t.pool < t.need).map((t) => t.label);
-  document.getElementById("calc-bottleneck").textContent = shortages.length
+  document.getElementById("calc-bottleneck").textContent = c.rallyCap === 0 && c.joinCap === 0
+    ? "Enter your march capacities and troop counts to calculate a loadout."
+    : shortages.length
     ? `Bottleneck: ${shortages.join(", ")} below ideal target across ${res.totalMarches} marches — marches scaled evenly to avoid running dry.`
     : `All ${res.totalMarches} marches can deploy at 100% of your target ratio.`;
 }
@@ -259,230 +250,6 @@ function buildClipboardSummary() {
     .join("\n");
 }
 
-/* ---------------- ROSTER ---------------- */
-function renderRoster() {
-  const { meta, members } = state.roster;
-  const assignedCounts = {};
-  members.forEach((m) => {
-    if (!m.departed && m.assignedLocation) {
-      assignedCounts[m.assignedLocation] = (assignedCounts[m.assignedLocation] || 0) + 1;
-    }
-  });
-
-  document.getElementById("roster-kpis").innerHTML = [
-    { label: "Active Members", val: meta.activeCount },
-    { label: "Median TG Level", val: `TG ${meta.medians.tgLevel}` },
-    { label: "Median Power", val: fmtCompact(meta.medians.power) },
-    { label: "Median Kills", val: fmtCompact(meta.medians.kills) },
-    { label: "Median BT Record", val: fmtCompact(meta.medians.btPersonalRecord) },
-  ]
-    .map((k) => `<div class="kpi-card"><div class="label">${k.label}</div><div class="val">${k.val}</div></div>`)
-    .join("");
-
-  const updateTable = () => {
-    const q = document.getElementById("roster-search").value.trim().toLowerCase();
-    const role = document.getElementById("roster-role-filter").value;
-    const status = document.getElementById("roster-status-filter").value;
-
-    const filtered = members
-      .filter((m) => {
-        if (status === "ACTIVE" && m.departed) return false;
-        if (status === "MISPLACED") {
-          if (m.departed) return false;
-          const collided = m.currentLocation && assignedCounts[m.currentLocation] > 1;
-          const wrongSpot = m.assignedLocation && m.currentLocation !== m.assignedLocation;
-          if (!collided && !wrongSpot) return false;
-        }
-        if (role !== "ALL" && m.role !== role) return false;
-        if (q) {
-          const hay = [m.governorName, m.id, ...(m.previousNames || [])].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const va = a[state.sortKey] ?? 999999999;
-        const vb = b[state.sortKey] ?? 999999999;
-        if (typeof va === "string") return state.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-        return state.sortAsc ? va - vb : vb - va;
-      });
-
-    document.getElementById("roster-tbody").innerHTML = filtered
-      .map((m) => {
-        const collided = !m.departed && m.currentLocation && assignedCounts[m.currentLocation] > 1;
-        const misplaced = !m.departed && m.assignedLocation && m.currentLocation !== m.assignedLocation;
-        const rowClass = m.departed ? "row-departed" : collided ? "row-collision" : misplaced ? "row-misplaced" : "";
-        const alias = m.previousNames?.length ? `<div class="muted" style="font-size:0.75rem">aka ${m.previousNames.join(", ")}</div>` : "";
-        return `<tr class="${rowClass}">
-          <td>${m.powerRank ?? "—"}</td>
-          <td><strong>${m.governorName}</strong>${alias}</td>
-          <td><span class="badge badge-${m.role}">${m.role}</span></td>
-          <td class="num">${m.tgLevel}</td>
-          <td class="num">${fmtCompact(m.power)}</td>
-          <td class="num">${fmtCompact(m.kills)}</td>
-          <td class="num">${fmtCompact(m.btPersonalRecord)}</td>
-          <td>${m.troops.infantry} / ${m.troops.cavalry} / ${m.troops.archer}</td>
-          <td>${m.currentLocation || "—"} <span class="muted">→ ${m.assignedLocation || "Unassigned"}</span></td>
-        </tr>`;
-      })
-      .join("");
-  };
-
-  ["roster-search", "roster-role-filter", "roster-status-filter"].forEach((id) =>
-    document.getElementById(id).addEventListener("input", updateTable)
-  );
-
-  document.querySelectorAll("#roster-table th[data-sort]").forEach((th) => {
-    th.addEventListener("click", () => {
-      const key = th.dataset.sort;
-      state.sortAsc = state.sortKey === key ? !state.sortAsc : true;
-      state.sortKey = key;
-      updateTable();
-    });
-  });
-
-  updateTable();
-}
-
-/* ---------------- HIVE MAP ---------------- */
-function renderHive() {
-  const { meta, landmarks, slots } = state.hive;
-  const membersById = Object.fromEntries(state.roster.members.map((m) => [m.id, m]));
-
-  document.querySelectorAll("[data-hive-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hive-mode]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.hiveMode = btn.dataset.hiveMode;
-      drawGrid();
-    });
-  });
-
-  function drawGrid() {
-    const landmarkMap = {};
-    landmarks.forEach((l) => {
-      landmarkMap[`${l.x},${l.y}`] = l;
-    });
-
-    const occupantMap = {};
-    if (state.hiveMode === "assigned") {
-      slots.forEach((s) => {
-        const m = membersById[s.assignedMemberId];
-        if (!m) return;
-        const ok = m.currentLocation === `X:${s.x} Y:${s.y}`;
-        occupantMap[`${s.x},${s.y}`] = { name: m.governorName, cls: ok ? "ok" : "warn" };
-      });
-    } else {
-      state.roster.members
-        .filter((m) => !m.departed && m.currentLocation)
-        .forEach((m) => {
-          const match = m.currentLocation.match(/X:(\d+)\s*Y:(\d+)/);
-          if (!match) return;
-          const key = `${match[1]},${match[2]}`;
-          const rightSpot = m.currentLocation === m.assignedLocation;
-          occupantMap[key] = occupantMap[key]
-            ? { name: `${occupantMap[key].name} + ${m.governorName}`, cls: "bad" }
-            : { name: m.governorName, cls: rightSpot ? "ok" : "warn" };
-        });
-    }
-
-    const cells = [];
-    for (let r = 0; r < meta.gridRows; r++) {
-      for (let c = 0; c < meta.gridCols; c++) {
-        const x = meta.xOffset + c;
-        const y = meta.yOffset - r;
-        const key = `${x},${y}`;
-        const lm = landmarkMap[key];
-        const occ = occupantMap[key];
-
-        if (lm) {
-          cells.push(`<div class="cell landmark" title="${lm.label} (X:${x} Y:${y})">
-            <span class="name">${lm.type === "flag" ? "🚩" : lm.label}</span>
-            <span class="coord">${x},${y}</span>
-          </div>`);
-        } else if (occ) {
-          cells.push(`<div class="cell ${occ.cls}" title="${occ.name} (X:${x} Y:${y})">
-            <span class="name">${occ.name.slice(0, 10)}</span>
-            <span class="coord">${x},${y}</span>
-          </div>`);
-        } else {
-          cells.push(`<div class="cell"><span class="coord">${x},${y}</span></div>`);
-        }
-      }
-    }
-    document.getElementById("hive-grid").innerHTML = cells.join("");
-  }
-
-  drawGrid();
-}
-
-/* ---------------- BT SCHEDULE ---------------- */
-function renderSchedule() {
-  const { meta, slots } = state.schedule;
-  document.getElementById("schedule-peaks").textContent = `Peak Slots: BT1 ${meta.recommendedBT1} · BT2 ${meta.recommendedBT2}`;
-
-  const maxScore = Math.max(...slots.map((s) => s.score), 0.01);
-  const renderBars = (trap, elId) => {
-    const list = slots.filter((s) => s.trap === trap);
-    document.getElementById(elId).innerHTML = list
-      .map((s) => {
-        const pct = Math.round((s.score / maxScore) * 100);
-        const isTop = s.rank === 1;
-        return `<div class="bar-row">
-          <strong>${s.utc}</strong>
-          <div class="bar-track"><div class="bar-fill ${isTop ? "top" : ""}" style="width:${pct}%"></div></div>
-          <span class="num">${(s.score * 100).toFixed(1)}% ${isTop ? "★" : ""}</span>
-        </div>`;
-      })
-      .join("");
-  };
-
-  renderBars("BT1", "bt1-bars");
-  renderBars("BT2", "bt2-bars");
-}
-
-/* ---------------- BT RECORDS ---------------- */
-function renderRecords() {
-  document.querySelectorAll("[data-bt-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-bt-tab]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.btRecordTab = btn.dataset.btTab;
-      drawRecords();
-    });
-  });
-
-  function drawRecords() {
-    const events = state.records[state.btRecordTab] || [];
-    const medals = ["🥇", "🥈", "🥉"];
-    document.getElementById("records-list").innerHTML = events
-      .map(
-        (ev) => `<div class="card">
-        <div class="card-head">
-          <h3>${ev.date}</h3>
-          <span class="badge">👥 ${ev.participants}</span>
-        </div>
-        <ul class="podium-list">
-          ${ev.podium.map((name, i) => `<li>${medals[i] || "•"} <strong>${name}</strong></li>`).join("")}
-        </ul>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Governor</th><th class="num">Damage</th></tr></thead>
-            <tbody>
-              ${ev.scores
-                .slice(0, 10)
-                .map((s, idx) => `<tr><td>${idx + 1}</td><td>${s.name}</td><td class="num">${fmt(s.damage)}</td></tr>`)
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>`
-      )
-      .join("");
-  }
-
-  drawRecords();
-}
 
 init();
 
@@ -507,6 +274,12 @@ function bindScreenshotOCR() {
   if (!dropzone || !fileInput) return;
 
   dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInput.click();
+    }
+  });
   fileInput.addEventListener("change", (e) => {
     if (e.target.files?.[0]) processTroopScreenshot(e.target.files[0]);
   });
@@ -576,7 +349,7 @@ function parseTroopsPreviewText(rawText) {
 
   // Match troop labels like "Apex Infantry", "Supreme Cavalry", "Apex Archer" followed by a count
   const entries = [];
-  const pattern = /(Apex|Supreme|Royal|Elite|Veteran|Guard|Skilled|Trained|Militia|Recruit)?\s*(Infantry|Cavalry|Archers?)[\s:.\-–—]*([0-9][0-9,\.\s]{0,12})/gi;
+  const pattern = /(Apex|Supreme|Royal|Elite|Veteran|Guard|Skilled|Trained|Militia|Recruit)?\s*(Infantry|Cavalry|Archers?)\b[\s:.\-–—]*([0-9][0-9,\.\s]{0,12})/gi;
   let m;
   while ((m = pattern.exec(rawText)) !== null) {
     const tierName = (m[1] || "Unknown").trim();
