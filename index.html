@@ -1,282 +1,148 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[TWW] TheWickedWonders — Alliance Tracker & Bear Trap Calculator</title>
-  <meta name="description" content="Kingdom #2406 [TWW] Alliance Roster, Hive Layout, Bear Trap Schedule, Records, and Troop Formation Calculator." />
-  <meta property="og:title" content="[TWW] TheWickedWonders — Alliance Hub" />
-  <meta property="og:description" content="Bear Trap Troop Calculator, Live Hive Map, Roster & Records for Kingdom #2406." />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a19">
+  <meta name="description" content="TheWickedWonders alliance hub and Bear Trap calculator.">
+  <title>TheWickedWonders | Alliance Hub</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="tag">[TWW]</span>
-        <div>
-          <h1>TheWickedWonders</h1>
-          <p class="subtitle">Kingdom #2406 · <span id="meta-members">—</span> Members · Updated <span id="meta-updated">—</span></p>
-        </div>
-      </div>
-      <nav class="tabs" role="tablist" aria-label="Tracker Sections">
-        <button class="tab active" data-tab="calculator" role="tab" aria-selected="true">🐻 BT Calculator</button>
-        <button class="tab" data-tab="roster" role="tab" aria-selected="false">📋 Roster</button>
-        <button class="tab" data-tab="hive" role="tab" aria-selected="false">🗺️ Hive Map</button>
-        <button class="tab" data-tab="schedule" role="tab" aria-selected="false">⏰ BT Schedule</button>
-        <button class="tab" data-tab="records" role="tab" aria-selected="false">🏆 BT Records</button>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#main" aria-label="TheWickedWonders, skip to content">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span><strong>THE WICKED WONDERS</strong><small>ALLIANCE HUB <span>·</span> KINGDOM 2406</small></span>
+      </a>
+      <span class="header-status"><span aria-hidden="true"></span> PROTOTYPE</span>
+    </div>
+    <div class="nav-shell">
+      <nav class="tabs" aria-label="Alliance sections">
+        <button class="tab active" data-tab="overview" aria-pressed="true">Overview</button>
+        <button class="tab" data-tab="calculator" aria-pressed="false">Calculator</button>
+        <button class="tab" data-tab="roster" aria-pressed="false">Roster</button>
+        <button class="tab" data-tab="hive" aria-pressed="false">Hive map</button>
+        <button class="tab" data-tab="schedule" aria-pressed="false">Schedule</button>
+        <button class="tab" data-tab="records" aria-pressed="false">Records</button>
       </nav>
+      <span class="nav-hint">Swipe to explore <span aria-hidden="true">→</span></span>
     </div>
   </header>
 
-  <main class="container">
-    <!-- TAB 1: BEAR TRAP TROOP CALCULATOR -->
-    <section id="tab-calculator" class="panel active">
-      <div class="panel-header">
-        <div>
-          <h2>Bear Trap Troop Formation Calculator</h2>
-          <p class="muted">Splits your available troops across your own rally and joiner marches. Values auto-save locally in your browser.</p>
+  <main class="container" id="main">
+    <section id="tab-overview" class="panel active" aria-labelledby="overview-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> ONE ALLIANCE. ONE HOME.</p>
+          <h1 id="overview-title">Stronger<br><em>together.</em></h1>
+          <p class="hero-description">A place for the Wonders to plan, prepare, and conquer together.</p>
+          <button class="btn btn-primary" data-open-tab="calculator">Open Bear Trap calculator <span aria-hidden="true">↗</span></button>
         </div>
-        <div class="preset-group">
-          <button class="btn btn-sm" data-preset="10,10,80">10 / 10 / 80 (Meta)</button>
-          <button class="btn btn-sm" data-preset="5,15,80">5 / 15 / 80</button>
-          <button class="btn btn-sm" data-preset="10,20,70">10 / 20 / 70</button>
-          <button class="btn btn-sm btn-ghost" id="btn-reset-calc">Reset</button>
-        </div>
+        <div class="hero-emblem" aria-hidden="true"><span>W</span><small>KINGDOM 2406</small></div>
       </div>
 
+      <div class="section-heading">
+        <div><p class="eyebrow">YOUR ALLIANCE</p><h2>The command center</h2></div>
+        <span class="section-note">BUILT FOR THE WONDERS</span>
+      </div>
+      <div class="feature-grid">
+        <button class="feature-card" data-open-tab="roster">
+          <span class="feature-icon" aria-hidden="true">✦</span><span class="feature-label">01 / PEOPLE</span>
+          <strong>Alliance roster</strong><span>Find your fellow Wonders.</span><span class="feature-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="feature-card" data-open-tab="hive">
+          <span class="feature-icon" aria-hidden="true">⌖</span><span class="feature-label">02 / TERRITORY</span>
+          <strong>Hive map</strong><span>See where everyone belongs.</span><span class="feature-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="feature-card" data-open-tab="schedule">
+          <span class="feature-icon" aria-hidden="true">◷</span><span class="feature-label">03 / WHAT'S NEXT</span>
+          <strong>Events &amp; schedule</strong><span>Keep up with alliance plans.</span><span class="feature-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="feature-card" data-open-tab="records">
+          <span class="feature-icon" aria-hidden="true">◇</span><span class="feature-label">04 / MILESTONES</span>
+          <strong>Bear Trap records</strong><span>Celebrate the big moments.</span><span class="feature-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <div class="notice" role="status">
+        <span class="notice-icon" aria-hidden="true">i</span>
+        <div><strong>Alliance data is not connected yet</strong><p>Roster, hive, events and records will remain unavailable until private access and data sources are configured. This prototype does not protect data placed in public files.</p></div>
+      </div>
+    </section>
+
+    <section id="tab-calculator" class="panel" aria-labelledby="calculator-title">
+      <div class="page-heading">
+        <p class="eyebrow"><span class="eyebrow-line"></span> PREPARE FOR BATTLE</p>
+        <h1 id="calculator-title">Bear Trap <em>calculator.</em></h1>
+        <p>Plan your rally and joiner marches. Your inputs stay on this device.</p>
+      </div>
       <div class="calc-grid">
-        <div class="card">
-          <h3>0. Auto-Fill from Troops Screenshot</h3>
-          <p class="muted" style="font-size:0.82rem;margin-bottom:10px;">
-            Upload or paste (<code>Ctrl+V</code>) your in-game <strong>Troops Preview</strong> screenshot. Runs 100% locally in your browser via Tesseract.js.
-          </p>
-          <div class="ocr-dropzone" id="ocr-dropzone" tabindex="0">
-            <input type="file" id="ocr-file" accept="image/*" hidden />
-            <div id="ocr-prompt">📷 Drop screenshot, click to browse, or paste image</div>
-            <div id="ocr-status" class="muted" style="font-size:0.8rem;margin-top:4px;"></div>
-          </div>
-          <label class="checkbox-row" style="margin-top:8px;">
-            <input type="checkbox" id="ocr-top-tier-only" checked />
-            <span>Use highest tier only (e.g. Apex T10, ignore T9/lower)</span>
-          </label>
-          <details id="ocr-debug-wrap" class="hidden" style="margin-top:8px;">
-            <summary class="muted" style="font-size:0.78rem;cursor:pointer;">Detected breakdown & raw OCR text</summary>
-            <pre id="ocr-debug" class="ocr-pre"></pre>
+        <div class="card calc-inputs">
+          <div class="card-heading"><div><p class="eyebrow">01 / YOUR FORMATION</p><h2>Set up your troops</h2></div></div>
+          <p class="card-description">Enter your available troops and march capacities, or use a screenshot to help fill in troop counts.</p>
+          <details class="ocr-section">
+            <summary>Import a troops screenshot</summary>
+            <p class="muted">Recognition runs in your browser. The OCR library and language files are downloaded from a third-party CDN.</p>
+            <div class="ocr-dropzone" id="ocr-dropzone" tabindex="0" role="button" aria-label="Choose a troops screenshot">
+              <input type="file" id="ocr-file" accept="image/*" hidden>
+              <div id="ocr-prompt">Choose, drop, or paste a screenshot</div>
+              <div id="ocr-status" class="muted" role="status"></div>
+            </div>
+            <label class="checkbox-row"><input type="checkbox" id="ocr-top-tier-only" checked><span>Use highest tier only</span></label>
+            <details id="ocr-debug-wrap" class="hidden"><summary>Detected breakdown and OCR text</summary><pre id="ocr-debug" class="ocr-pre"></pre></details>
           </details>
 
-          <h3 style="margin-top:16px;">1. March & Ratio Settings</h3>
-          <div class="form-row">
-            <label for="calc-marches">Total Marches (1 Rally + Joiners)</label>
-            <input type="number" id="calc-marches" min="1" max="10" value="6" />
-          </div>
-          <div class="form-row">
-            <label for="calc-rally-cap">Own Rally Troop Capacity</label>
-            <input type="number" id="calc-rally-cap" min="0" step="1000" value="120000" />
-          </div>
-          <div class="form-row">
-            <label for="calc-join-cap">Joiner March Capacity (each)</label>
-            <input type="number" id="calc-join-cap" min="0" step="1000" value="80000" />
-          </div>
+          <h3 class="field-heading">March settings</h3>
+          <div class="form-row"><label for="calc-marches">Total marches</label><input type="number" id="calc-marches" min="1" max="10" inputmode="numeric"></div>
+          <div class="form-row"><label for="calc-rally-cap">Own rally capacity</label><input type="number" id="calc-rally-cap" min="0" step="1000" inputmode="numeric"></div>
+          <div class="form-row"><label for="calc-join-cap">Joiner capacity, each</label><input type="number" id="calc-join-cap" min="0" step="1000" inputmode="numeric"></div>
 
-          <h4 class="section-label">Target Formation Ratio (%)</h4>
+          <div class="field-heading-row"><h3 class="field-heading">Formation ratio</h3><span>INF / CAV / ARC</span></div>
+          <div class="preset-group" aria-label="Formation presets">
+            <button class="btn btn-small" data-preset="10,10,80">10 / 10 / 80</button>
+            <button class="btn btn-small" data-preset="5,15,80">5 / 15 / 80</button>
+            <button class="btn btn-small" data-preset="10,20,70">10 / 20 / 70</button>
+          </div>
           <div class="ratio-inputs">
-            <div class="form-row">
-              <label for="ratio-inf">🛡️ Infantry %</label>
-              <input type="number" id="ratio-inf" min="0" max="100" value="10" />
-            </div>
-            <div class="form-row">
-              <label for="ratio-cav">🐎 Cavalry %</label>
-              <input type="number" id="ratio-cav" min="0" max="100" value="10" />
-            </div>
-            <div class="form-row">
-              <label for="ratio-arc">🏹 Archers %</label>
-              <input type="number" id="ratio-arc" min="0" max="100" value="80" />
-            </div>
+            <div class="form-row"><label for="ratio-inf">Infantry %</label><input type="number" id="ratio-inf" min="0" max="100" inputmode="numeric"></div>
+            <div class="form-row"><label for="ratio-cav">Cavalry %</label><input type="number" id="ratio-cav" min="0" max="100" inputmode="numeric"></div>
+            <div class="form-row"><label for="ratio-arc">Archers %</label><input type="number" id="ratio-arc" min="0" max="100" inputmode="numeric"></div>
           </div>
-          <p id="ratio-warning" class="warning hidden">⚠️ Ratios must sum to 100% (currently <span id="ratio-sum">100</span>%).</p>
+          <p id="ratio-warning" class="warning hidden">Ratios must add up to 100% (currently <span id="ratio-sum">100</span>%).</p>
 
-          <h4 class="section-label">2. Your Available Troops (Highest Tier)</h4>
-          <div class="form-row">
-            <label for="pool-inf">🛡️ Infantry Available</label>
-            <input type="number" id="pool-inf" min="0" step="1000" value="97528" />
-          </div>
-          <div class="form-row">
-            <label for="pool-cav">🐎 Cavalry Available</label>
-            <input type="number" id="pool-cav" min="0" step="1000" value="78579" />
-          </div>
-          <div class="form-row">
-            <label for="pool-arc">🏹 Archers Available</label>
-            <input type="number" id="pool-arc" min="0" step="1000" value="128568" />
-          </div>
+          <h3 class="field-heading">Available troops</h3>
+          <div class="form-row"><label for="pool-inf">Infantry</label><input type="number" id="pool-inf" min="0" step="1000" inputmode="numeric"></div>
+          <div class="form-row"><label for="pool-cav">Cavalry</label><input type="number" id="pool-cav" min="0" step="1000" inputmode="numeric"></div>
+          <div class="form-row"><label for="pool-arc">Archers</label><input type="number" id="pool-arc" min="0" step="1000" inputmode="numeric"></div>
+          <button class="btn btn-ghost" id="btn-reset-calc">Reset calculator</button>
         </div>
-
         <div class="calc-results">
           <div class="card">
-            <div class="card-head">
-              <h3>Recommended Per-March Loadout</h3>
-              <button class="btn btn-sm btn-primary" id="btn-copy-loadout">Copy Loadout</button>
+            <div class="card-heading"><div><p class="eyebrow">02 / YOUR LOADOUT</p><h2>Ready to rally</h2></div><button class="btn btn-small" id="btn-copy-loadout">Copy loadout</button></div>
+            <p class="scroll-hint">Swipe the table to see all columns →</p>
+            <div class="table-wrap" tabindex="0" aria-label="March loadout, scroll horizontally">
+              <table><thead><tr><th>March</th><th class="num">Infantry</th><th class="num">Cavalry</th><th class="num">Archers</th><th class="num">Total</th><th class="num">Fill</th></tr></thead><tbody id="calc-march-rows"></tbody></table>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>March Type</th>
-                    <th class="num">🛡️ Inf</th>
-                    <th class="num">🐎 Cav</th>
-                    <th class="num">🏹 Arc</th>
-                    <th class="num">Total</th>
-                    <th class="num">Fill %</th>
-                  </tr>
-                </thead>
-                <tbody id="calc-march-rows"></tbody>
-              </table>
-            </div>
-            <p class="hint" id="calc-bottleneck"></p>
+            <p class="hint" id="calc-bottleneck" aria-live="polite"></p>
           </div>
-
           <div class="card">
-            <h3>Pool Utilization & Remaining Reserves</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Troop Type</th>
-                    <th class="num">Available</th>
-                    <th class="num">Ideal Need</th>
-                    <th class="num">Deployed</th>
-                    <th class="num">Remaining</th>
-                  </tr>
-                </thead>
-                <tbody id="calc-pool-rows"></tbody>
-              </table>
+            <div class="card-heading"><div><p class="eyebrow">03 / YOUR RESERVES</p><h2>Troop breakdown</h2></div></div>
+            <p class="scroll-hint">Swipe the table to see all columns →</p>
+            <div class="table-wrap" tabindex="0" aria-label="Troop reserves, scroll horizontally">
+              <table><thead><tr><th>Troops</th><th class="num">Available</th><th class="num">Ideal need</th><th class="num">Deployed</th><th class="num">Remaining</th></tr></thead><tbody id="calc-pool-rows"></tbody></table>
             </div>
           </div>
-
-          <div class="card info-box">
-            <h4>Bear Trap Formation Reminders (Gen 3 / TC26+)</h4>
-            <ul>
-              <li><strong>Archers deal the highest Bear damage:</strong> Prioritize high-tier Archers first, then Cavalry, and keep Infantry minimal (5–10%) since the Bear does not attack back.</li>
-              <li><strong>Joiner Lead Heroes:</strong> Always place <strong>Chenko</strong>, <strong>Yeonwoo</strong>, or <strong>Amane</strong> in the 1st slot when joining rallies; never lead with defensive heroes.</li>
-            </ul>
-          </div>
+          <div class="card tip-card"><p class="eyebrow">A LITTLE REMINDER</p><h2>Make every march count.</h2><p>Prioritize high-tier archers for Bear Trap. Double-check your hero choices and formation before joining a rally.</p></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: ALLIANCE ROSTER -->
-    <section id="tab-roster" class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>Alliance Roster</h2>
-          <p class="muted">Search by Governor Name, Previous Alias, or ID. Click column headers to sort.</p>
-        </div>
-        <div class="filters">
-          <input type="search" id="roster-search" placeholder="Search name, alias, ID..." />
-          <select id="roster-role-filter">
-            <option value="ALL">All Roles</option>
-            <option value="R5">R5</option>
-            <option value="R4">R4</option>
-            <option value="R3">R3</option>
-            <option value="R2">R2</option>
-            <option value="R1">R1</option>
-          </select>
-          <select id="roster-status-filter">
-            <option value="ACTIVE">Active Only</option>
-            <option value="MISPLACED">Misplaced / Colliding</option>
-            <option value="ALL">Include Departed</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="kpi-strip" id="roster-kpis"></div>
-
-      <div class="card">
-        <div class="table-wrap">
-          <table id="roster-table">
-            <thead>
-              <tr>
-                <th data-sort="powerRank">#</th>
-                <th data-sort="governorName">Governor</th>
-                <th data-sort="role">Role</th>
-                <th data-sort="tgLevel" class="num">TG</th>
-                <th data-sort="power" class="num">Power</th>
-                <th data-sort="kills" class="num">Kills</th>
-                <th data-sort="btPersonalRecord" class="num">BT Record</th>
-                <th>Troops (I/C/A)</th>
-                <th>Current / Assigned</th>
-              </tr>
-            </thead>
-            <tbody id="roster-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: HIVE MAP -->
-    <section id="tab-hive" class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>Hive Layout & Live Positioning</h2>
-          <p class="muted">Compare assigned hive slots against live map coordinates.</p>
-        </div>
-        <div class="toggle-group">
-          <button class="btn btn-sm active" data-hive-mode="assigned">Assigned Layout</button>
-          <button class="btn btn-sm" data-hive-mode="live">Live Positions</button>
-        </div>
-      </div>
-
-      <div class="legend-bar">
-        <span><i class="dot ok"></i> Matched Position</span>
-        <span><i class="dot warn"></i> Misplaced</span>
-        <span><i class="dot bad"></i> Spot Collision</span>
-        <span><i class="dot landmark"></i> HQ / Bear Trap / Banner</span>
-      </div>
-
-      <div class="card hive-container">
-        <div id="hive-grid" class="hive-grid"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: BT SCHEDULE -->
-    <section id="tab-schedule" class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>Bear Trap #1 & #2 Optimal Timeslots</h2>
-          <p class="muted">Weighted score combining member votes, attendance history, and rally power.</p>
-        </div>
-        <div class="kpi-pill" id="schedule-peaks"></div>
-      </div>
-
-      <div class="schedule-grid">
-        <div class="card">
-          <h3>🐻 Bear Trap #1 (11:00 – 16:00 UTC)</h3>
-          <div id="bt1-bars" class="bar-list"></div>
-        </div>
-        <div class="card">
-          <h3>🐻 Bear Trap #2 (16:30 – 22:00 UTC)</h3>
-          <div id="bt2-bars" class="bar-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: BT RECORDS -->
-    <section id="tab-records" class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>Bear Trap Damage Records</h2>
-          <p class="muted">Historical podiums and participant damage logs.</p>
-        </div>
-        <div class="toggle-group">
-          <button class="btn btn-sm active" data-bt-tab="bt1">BT #1 Records</button>
-          <button class="btn btn-sm" data-bt-tab="bt2">BT #2 Records</button>
-        </div>
-      </div>
-
-      <div id="records-list" class="records-grid"></div>
-    </section>
+    <section id="tab-roster" class="panel" aria-label="Alliance roster"></section>
+    <section id="tab-hive" class="panel" aria-label="Hive map"></section>
+    <section id="tab-schedule" class="panel" aria-label="Events and schedule"></section>
+    <section id="tab-records" class="panel" aria-label="Bear Trap records"></section>
   </main>
-
+  <footer class="footer"><span>[TWW] THE WICKED WONDERS</span><span>BETTER TOGETHER.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="app.js"></script>
 </body>
