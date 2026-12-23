@@ -9,8 +9,24 @@ test("provider sync is scheduled at midnight and noon UTC using Vault credential
     await db.exec(`
       create schema cron;
       create schema vault;
+      create schema extensions;
       create table cron.job (jobname text, schedule text, command text);
       create table vault.decrypted_secrets (name text, decrypted_secret text);
+      create table public.test_http (status integer, requests integer default 0);
+      insert into public.test_http (status) values (200);
+      create type extensions.http_header as (field text, value text);
+      create type extensions.http_request as (method text, uri text, headers extensions.http_header[], content_type text, content text);
+      create type extensions.http_response as (status integer, content_type text, headers extensions.http_header[], content text);
+      create function extensions.http_header(text, text) returns extensions.http_header
+        language sql as $$ select row($1, $2)::extensions.http_header $$;
+      create function extensions.http_reset_curlopt() returns boolean language sql as $$ select true $$;
+      create function extensions.http_set_curlopt(text, text) returns boolean language sql as $$ select true $$;
+      create function extensions.http(extensions.http_request) returns extensions.http_response language plpgsql as $$
+      declare result integer;
+      begin
+        update public.test_http set requests = requests + 1 returning status into result;
+        return row(result, 'application/json', null, '{}')::extensions.http_response;
+      end $$;
       insert into vault.decrypted_secrets values
         ('tww_project_url', 'https://example.supabase.co'),
         ('tww_sync_automation_key', 'test-only-secret');
@@ -32,6 +48,11 @@ test("provider sync is scheduled at midnight and noon UTC using Vault credential
     assert.match(rows[0].command, /vault\.decrypted_secrets/);
     assert.doesNotMatch(rows[0].command, /test-only-secret/);
     assert.match(rows[0].command, /\/functions\/v1\/scheduled-sync/);
+    assert.doesNotMatch(rows[0].command, /net\.http_post/);
+    await db.exec(rows[0].command);
+    assert.equal((await db.query("select requests from public.test_http")).rows[0].requests, 1);
+    await db.exec("update public.test_http set status = 502");
+    await assert.rejects(() => db.exec(rows[0].command), /HTTP 502/);
   } finally {
     await db.close();
   }

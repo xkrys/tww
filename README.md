@@ -6,7 +6,7 @@ The app starts at a mandatory sign-in gate and only opens after Supabase confirm
 
 ## Current setup status
 
-The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) and Discord-only forward migration (`202612230002_require_discord_provider.sql`) are applied. The forward migration preserves app data, role assignments, and legacy private-table rows while removing shared-password RPCs and requiring a Discord provider claim plus an assigned role. The existing admin role is intact; preflight confirmed there were no app rows or legacy password/grant rows. All seven public app tables have RLS enabled. Both sync Edge Functions are deployed, but provider credentials and the twice-daily schedule are not configured. A separate mobile preview host is not deployed.
+The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) and Discord-only forward migration (`202612230002_require_discord_provider.sql`) are applied. The forward migration preserves app data, role assignments, and legacy private-table rows while removing shared-password RPCs and requiring a Discord provider claim plus an assigned role. The existing admin role is intact; preflight confirmed there were no app rows or legacy password/grant rows. All seven public app tables have RLS enabled. Both sync Edge Functions and the twice-daily UTC job are configured. A separate mobile preview host is not deployed.
 
 Do not reapply or edit the initial migration; use a new versioned migration for future schema changes. The Supabase Security Advisor flags authenticated `SECURITY DEFINER` RPCs and policies available to authenticated sessions. Database role checks require the current JWT provider to be Discord and the user to have an assigned alliance role; the `anon` database role has no direct reads of app tables or execution of app RPCs. Passing local policy tests does not validate future production changes.
 
@@ -25,7 +25,7 @@ Vite serves the app locally at its development URL. The production build is writ
 
 The existing production Pages site is served from the `sd62829-stla-alliance-website` branch root. GitHub Pages provides one site for this repository, so switching its source or deploying a Vite Pages workflow would replace the existing site. Keep production Pages unchanged and use a separate static-host project or a separate Pages repository/site for a preview. The new `dev` branch does not itself create a separate deployment.
 
-GitHub Actions runs tests and a production build on pushes and pull requests to `dev`. This workflow does not deploy; automatic publication needs a separate hosting target.
+GitHub Actions is configured to run tests and a production build on pushes and pull requests to `dev` and `main`. The workflow must exist on each branch to run on its pushes. It does not deploy; automatic publication needs a hosting target.
 
 ### Separate-host preview
 
@@ -67,10 +67,10 @@ The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `
 
 The separate `scheduled-sync` Edge Function accepts only a Supabase secret API key named `automations`; it does not accept a Discord user JWT or publishable key. To activate the `00:00` and `12:00` UTC schedule:
 
-1. Configure the provider settings above and enable `pg_cron` and `pg_net` in the Supabase dashboard. Confirm the cron timezone is UTC.
+1. Configure the provider settings above and enable `pg_cron` and `http` in the Supabase dashboard. Confirm the cron timezone is UTC.
 2. Create a Supabase secret API key named `automations`. In the Vault UI, store the project URL as `tww_project_url` and that secret key as `tww_sync_automation_key`. Do not put either key in source control or chat.
 3. Apply `supabase/schedules/sync-sources.sql` to the intended project after confirming these prerequisites. The script refuses to schedule if either Vault value is missing or cron is not configured for UTC.
-4. Verify the job and a successful sync. Cron job history shows whether the request was queued, not whether the function succeeded. Check Edge Function logs and `net._http_response` for HTTP failures; pg_net keeps responses for six hours by default. Supabase notes that database login roles can read request headers while pg_net queues them, so restrict database login access.
+4. Verify the job and a successful sync. Cron job history reports non-success HTTP responses as failures; check Edge Function logs for details. The job uses synchronous `http` rather than `pg_net` so the privileged API key is not stored in a readable request queue.
 
 ## Data behavior
 
