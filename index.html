@@ -1,149 +1,16 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111a19">
-  <meta name="description" content="TheWickedWonders alliance hub and Bear Trap calculator.">
-  <title>TheWickedWonders | Alliance Hub</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#main" aria-label="TheWickedWonders, skip to content">
-        <span class="brand-mark" aria-hidden="true">W</span>
-        <span><strong>THE WICKED WONDERS</strong><small>ALLIANCE HUB <span>·</span> KINGDOM 2406</small></span>
-      </a>
-      <span class="header-status"><span aria-hidden="true"></span> PROTOTYPE</span>
-    </div>
-    <div class="nav-shell">
-      <nav class="tabs" aria-label="Alliance sections">
-        <button class="tab active" data-tab="overview" aria-pressed="true">Overview</button>
-        <button class="tab" data-tab="calculator" aria-pressed="false">Calculator</button>
-        <button class="tab" data-tab="roster" aria-pressed="false">Roster</button>
-        <button class="tab" data-tab="hive" aria-pressed="false">Hive map</button>
-        <button class="tab" data-tab="schedule" aria-pressed="false">Schedule</button>
-        <button class="tab" data-tab="records" aria-pressed="false">Records</button>
-      </nav>
-      <span class="nav-hint">Swipe to explore <span aria-hidden="true">→</span></span>
-    </div>
-  </header>
-
-  <main class="container" id="main">
-    <section id="tab-overview" class="panel active" aria-labelledby="overview-title">
-      <div class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> ONE ALLIANCE. ONE HOME.</p>
-          <h1 id="overview-title">Stronger<br><em>together.</em></h1>
-          <p class="hero-description">A place for the Wonders to plan, prepare, and conquer together.</p>
-          <button class="btn btn-primary" data-open-tab="calculator">Open Bear Trap calculator <span aria-hidden="true">↗</span></button>
-        </div>
-        <div class="hero-emblem" aria-hidden="true"><span>W</span><small>KINGDOM 2406</small></div>
-      </div>
-
-      <div class="section-heading">
-        <div><p class="eyebrow">YOUR ALLIANCE</p><h2>The command center</h2></div>
-        <span class="section-note">BUILT FOR THE WONDERS</span>
-      </div>
-      <div class="feature-grid">
-        <button class="feature-card" data-open-tab="roster">
-          <span class="feature-icon" aria-hidden="true">✦</span><span class="feature-label">01 / PEOPLE</span>
-          <strong>Alliance roster</strong><span>Find your fellow Wonders.</span><span class="feature-arrow" aria-hidden="true">↗</span>
-        </button>
-        <button class="feature-card" data-open-tab="hive">
-          <span class="feature-icon" aria-hidden="true">⌖</span><span class="feature-label">02 / TERRITORY</span>
-          <strong>Hive map</strong><span>See where everyone belongs.</span><span class="feature-arrow" aria-hidden="true">↗</span>
-        </button>
-        <button class="feature-card" data-open-tab="schedule">
-          <span class="feature-icon" aria-hidden="true">◷</span><span class="feature-label">03 / WHAT'S NEXT</span>
-          <strong>Events &amp; schedule</strong><span>Keep up with alliance plans.</span><span class="feature-arrow" aria-hidden="true">↗</span>
-        </button>
-        <button class="feature-card" data-open-tab="records">
-          <span class="feature-icon" aria-hidden="true">◇</span><span class="feature-label">04 / MILESTONES</span>
-          <strong>Bear Trap records</strong><span>Celebrate the big moments.</span><span class="feature-arrow" aria-hidden="true">↗</span>
-        </button>
-      </div>
-      <div class="notice" role="status">
-        <span class="notice-icon" aria-hidden="true">i</span>
-        <div><strong>Alliance data is not connected yet</strong><p>Roster, hive, events and records will remain unavailable until private access and data sources are configured. This prototype does not protect data placed in public files.</p></div>
-      </div>
-    </section>
-
-    <section id="tab-calculator" class="panel" aria-labelledby="calculator-title">
-      <div class="page-heading">
-        <p class="eyebrow"><span class="eyebrow-line"></span> PREPARE FOR BATTLE</p>
-        <h1 id="calculator-title">Bear Trap <em>calculator.</em></h1>
-        <p>Plan your rally and joiner marches. Your inputs stay on this device.</p>
-      </div>
-      <div class="calc-grid">
-        <div class="card calc-inputs">
-          <div class="card-heading"><div><p class="eyebrow">01 / YOUR FORMATION</p><h2>Set up your troops</h2></div></div>
-          <p class="card-description">Enter your available troops and march capacities, or use a screenshot to help fill in troop counts.</p>
-          <details class="ocr-section">
-            <summary>Import a troops screenshot</summary>
-            <p class="muted">Recognition runs in your browser. The OCR library and language files are downloaded from a third-party CDN.</p>
-            <div class="ocr-dropzone" id="ocr-dropzone" tabindex="0" role="button" aria-label="Choose a troops screenshot">
-              <input type="file" id="ocr-file" accept="image/*" hidden>
-              <div id="ocr-prompt">Choose, drop, or paste a screenshot</div>
-              <div id="ocr-status" class="muted" role="status"></div>
-            </div>
-            <label class="checkbox-row"><input type="checkbox" id="ocr-top-tier-only" checked><span>Use highest tier only</span></label>
-            <details id="ocr-debug-wrap" class="hidden"><summary>Detected breakdown and OCR text</summary><pre id="ocr-debug" class="ocr-pre"></pre></details>
-          </details>
-
-          <h3 class="field-heading">March settings</h3>
-          <div class="form-row"><label for="calc-marches">Total marches</label><input type="number" id="calc-marches" min="1" max="10" inputmode="numeric"></div>
-          <div class="form-row"><label for="calc-rally-cap">Own rally capacity</label><input type="number" id="calc-rally-cap" min="0" step="1000" inputmode="numeric"></div>
-          <div class="form-row"><label for="calc-join-cap">Joiner capacity, each</label><input type="number" id="calc-join-cap" min="0" step="1000" inputmode="numeric"></div>
-
-          <div class="field-heading-row"><h3 class="field-heading">Formation ratio</h3><span>INF / CAV / ARC</span></div>
-          <div class="preset-group" aria-label="Formation presets">
-            <button class="btn btn-small" data-preset="10,10,80">10 / 10 / 80</button>
-            <button class="btn btn-small" data-preset="5,15,80">5 / 15 / 80</button>
-            <button class="btn btn-small" data-preset="10,20,70">10 / 20 / 70</button>
-          </div>
-          <div class="ratio-inputs">
-            <div class="form-row"><label for="ratio-inf">Infantry %</label><input type="number" id="ratio-inf" min="0" max="100" inputmode="numeric"></div>
-            <div class="form-row"><label for="ratio-cav">Cavalry %</label><input type="number" id="ratio-cav" min="0" max="100" inputmode="numeric"></div>
-            <div class="form-row"><label for="ratio-arc">Archers %</label><input type="number" id="ratio-arc" min="0" max="100" inputmode="numeric"></div>
-          </div>
-          <p id="ratio-warning" class="warning hidden">Ratios must add up to 100% (currently <span id="ratio-sum">100</span>%).</p>
-
-          <h3 class="field-heading">Available troops</h3>
-          <div class="form-row"><label for="pool-inf">Infantry</label><input type="number" id="pool-inf" min="0" step="1000" inputmode="numeric"></div>
-          <div class="form-row"><label for="pool-cav">Cavalry</label><input type="number" id="pool-cav" min="0" step="1000" inputmode="numeric"></div>
-          <div class="form-row"><label for="pool-arc">Archers</label><input type="number" id="pool-arc" min="0" step="1000" inputmode="numeric"></div>
-          <button class="btn btn-ghost" id="btn-reset-calc">Reset calculator</button>
-        </div>
-        <div class="calc-results">
-          <div class="card">
-            <div class="card-heading"><div><p class="eyebrow">02 / YOUR LOADOUT</p><h2>Ready to rally</h2></div><button class="btn btn-small" id="btn-copy-loadout">Copy loadout</button></div>
-            <p class="scroll-hint">Swipe the table to see all columns →</p>
-            <div class="table-wrap" tabindex="0" aria-label="March loadout, scroll horizontally">
-              <table><thead><tr><th>March</th><th class="num">Infantry</th><th class="num">Cavalry</th><th class="num">Archers</th><th class="num">Total</th><th class="num">Fill</th></tr></thead><tbody id="calc-march-rows"></tbody></table>
-            </div>
-            <p class="hint" id="calc-bottleneck" aria-live="polite"></p>
-          </div>
-          <div class="card">
-            <div class="card-heading"><div><p class="eyebrow">03 / YOUR RESERVES</p><h2>Troop breakdown</h2></div></div>
-            <p class="scroll-hint">Swipe the table to see all columns →</p>
-            <div class="table-wrap" tabindex="0" aria-label="Troop reserves, scroll horizontally">
-              <table><thead><tr><th>Troops</th><th class="num">Available</th><th class="num">Ideal need</th><th class="num">Deployed</th><th class="num">Remaining</th></tr></thead><tbody id="calc-pool-rows"></tbody></table>
-            </div>
-          </div>
-          <div class="card tip-card"><p class="eyebrow">A LITTLE REMINDER</p><h2>Make every march count.</h2><p>Prioritize high-tier archers for Bear Trap. Double-check your hero choices and formation before joining a rally.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="tab-roster" class="panel" aria-label="Alliance roster"></section>
-    <section id="tab-hive" class="panel" aria-label="Hive map"></section>
-    <section id="tab-schedule" class="panel" aria-label="Events and schedule"></section>
-    <section id="tab-records" class="panel" aria-label="Bear Trap records"></section>
-  </main>
-  <footer class="footer"><span>[TWW] THE WICKED WONDERS</span><span>BETTER TOGETHER.</span></footer>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#070b14">
+    <meta name="description" content="The Wicked Wounded alliance hub and Bear Trap calculator.">
+    <title>The Wicked Wounded | Alliance Hub</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="%BASE_URL%config.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

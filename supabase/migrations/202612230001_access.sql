@@ -180,3 +180,91 @@ create policy planning_update on public.alliance_planning for update to authenti
   with check ((select alliance_private.staff_role()) in ('council', 'admin'));
 create policy planning_delete on public.alliance_planning for delete to authenticated
   using ((select alliance_private.staff_role()) in ('council', 'admin'));
+
+create table public.alliance_roster (
+  id text primary key check (length(id) > 0),
+  governor_name text not null,
+  role text,
+  town_center_level integer,
+  power bigint,
+  kills bigint,
+  troops jsonb not null default '{}'::jsonb,
+  coordinates jsonb,
+  source text not null,
+  age_seconds integer,
+  synced_at timestamptz not null default now()
+);
+
+create table public.alliance_hive_entities (
+  id text primary key check (length(id) > 0),
+  entity_type text not null,
+  x integer not null,
+  y integer not null,
+  synced_at timestamptz not null default now()
+);
+
+create table public.alliance_hive_assignments (
+  player_id text primary key check (length(player_id) > 0),
+  governor_name text not null,
+  assigned_x integer not null,
+  assigned_y integer not null,
+  notes text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+create table public.alliance_records (
+  id uuid primary key default gen_random_uuid(),
+  record_date date not null,
+  trap text not null,
+  podium integer,
+  governor_name text not null,
+  damage bigint not null check (damage >= 0),
+  details text not null default ''
+);
+
+create table public.alliance_player_links (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  player_id text not null unique references public.alliance_roster(id) on delete cascade,
+  linked_at timestamptz not null default now()
+);
+
+alter table public.alliance_roster enable row level security;
+alter table public.alliance_hive_entities enable row level security;
+alter table public.alliance_hive_assignments enable row level security;
+alter table public.alliance_records enable row level security;
+alter table public.alliance_player_links enable row level security;
+
+revoke all on public.alliance_roster, public.alliance_hive_entities,
+  public.alliance_hive_assignments, public.alliance_records
+  from public, anon, authenticated;
+grant select on public.alliance_roster, public.alliance_hive_entities,
+  public.alliance_hive_assignments, public.alliance_records to authenticated;
+grant all on public.alliance_roster, public.alliance_hive_entities,
+  public.alliance_hive_assignments, public.alliance_records to service_role;
+revoke all on public.alliance_player_links from public, anon, authenticated;
+grant select, insert, update, delete on public.alliance_player_links to authenticated;
+grant all on public.alliance_player_links to service_role;
+
+create policy roster_read on public.alliance_roster for select to authenticated
+  using ((select alliance_private.can_read_member_data()));
+create policy hive_entities_read on public.alliance_hive_entities for select to authenticated
+  using ((select alliance_private.can_read_member_data()));
+create policy hive_assignments_read on public.alliance_hive_assignments for select to authenticated
+  using ((select alliance_private.can_read_member_data()));
+create policy records_read on public.alliance_records for select to authenticated
+  using ((select alliance_private.can_read_member_data()));
+create policy player_links_read on public.alliance_player_links for select to authenticated
+  using (
+    (select alliance_private.can_read_member_data())
+    and (
+      user_id = (select auth.uid())
+      or (select alliance_private.staff_role()) in ('council', 'admin')
+    )
+  );
+create policy player_links_insert on public.alliance_player_links for insert to authenticated
+  with check ((select alliance_private.staff_role()) in ('council', 'admin'));
+create policy player_links_update on public.alliance_player_links for update to authenticated
+  using ((select alliance_private.staff_role()) in ('council', 'admin'))
+  with check ((select alliance_private.staff_role()) in ('council', 'admin'));
+create policy player_links_delete on public.alliance_player_links for delete to authenticated
+  using ((select alliance_private.staff_role()) in ('council', 'admin'));

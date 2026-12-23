@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { App } from "../src/App.tsx";
+import { PrivateDataPanels, reportAccessError } from "../src/components/PrivateAccess.tsx";
+import { emptyPrivateData } from "../src/lib/private-data.ts";
+import { createTwwSupabaseClient } from "../src/lib/supabase.ts";
+
+function accessState() {
+  return {
+    client: null,
+    session: null,
+    role: null,
+    data: emptyPrivateData("ready"),
+    status: "Private data is not configured.",
+    accessResolved: true,
+    working: false,
+    memberPassword: "",
+    setMemberPassword() {},
+    signInWithDiscord: async () => {},
+    startMemberSession: async () => {},
+    signOut: async () => {},
+    unlockMemberAccess: async () => {},
+    syncSources: async () => {},
+  };
+}
+
+test("private data tables render provider values as text, not markup", () => {
+  const data = emptyPrivateData("ready");
+  data.roster = {
+    status: "ready",
+    rows: [{
+      governor_name: "<script>not markup</script>",
+      role: "member",
+      town_center_level: 25,
+      power: 42,
+      kills: 12,
+      coordinates: null,
+    }],
+  };
+  const markup = renderToStaticMarkup(createElement(PrivateDataPanels, { activeTab: "roster", data, access: accessState() }));
+
+  assert.match(markup, /&lt;script&gt;not markup&lt;\/script&gt;/);
+  assert.doesNotMatch(markup, /<script>not markup<\/script>/);
+});
+
+test("private data panels explain when an authenticated query has no rows", () => {
+  const data = emptyPrivateData("ready");
+  const markup = renderToStaticMarkup(createElement(PrivateDataPanels, { activeTab: "records", data, access: accessState() }));
+
+  assert.match(markup, /No Bear Trap records have been added yet/);
+});
+
+test("profile page explains when this account is not linked to a roster entry", () => {
+  const data = emptyPrivateData("ready");
+  const markup = renderToStaticMarkup(createElement(PrivateDataPanels, { activeTab: "profile", data, access: accessState() }));
+
+  assert.match(markup, /No alliance profile is linked to this account yet/);
+});
+
+test("the app requires authorized sign-in before showing the dashboard", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { TWW_CONFIG: undefined };
+  try {
+    const markup = renderToStaticMarkup(createElement(App));
+    assert.match(markup, /Sign-in required/);
+    assert.match(markup, /Sign in is required before entering the alliance hub/);
+    assert.doesNotMatch(markup, /Alliance roster|Bear Trap calculator|PRIVATE HUB/);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("reuses one Supabase client across repeated initialization", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = {
+    TWW_CONFIG: {
+      supabaseUrl: "https://example.supabase.co",
+      supabaseAnonKey: "test-publishable-key",
+    },
+  };
+  try {
+    const first = createTwwSupabaseClient();
+    const second = createTwwSupabaseClient();
+
+    assert.ok(first);
+    assert.strictEqual(second, first);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("missing alliance access RPC gives administrators actionable setup guidance", () => {
+  let status = "";
+  reportAccessError({ code: "PGRST202", status: 404 }, (message) => { status = message; });
+
+  assert.match(status, /alliance_role.*access migration.*schema cache/i);
+});
