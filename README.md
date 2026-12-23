@@ -23,6 +23,8 @@ Vite serves the app locally at its development URL. The production build is writ
 
 The existing production Pages site is served from the `sd62829-stla-alliance-website` branch root. GitHub Pages provides one site for this repository, so switching its source or deploying a Vite Pages workflow would replace the existing site. Keep production Pages unchanged and use a separate static-host project or a separate Pages repository/site for a preview. The new `dev` branch does not itself create a separate deployment.
 
+GitHub Actions runs tests and a production build on pushes and pull requests to `dev`. This workflow does not deploy; automatic publication needs a separate hosting target.
+
 ### Separate-host preview
 
 Build and test the frontend for a separate-origin preview with:
