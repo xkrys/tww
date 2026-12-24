@@ -5,7 +5,25 @@ create table alliance_private.player_link_requests (
   requested_at timestamptz not null default now(),
   reviewed_at timestamptz
 );
+alter table alliance_private.player_link_requests enable row level security;
 revoke all on alliance_private.player_link_requests from public, anon, authenticated;
+
+drop policy player_links_insert on public.alliance_player_links;
+create policy player_links_insert on public.alliance_player_links for insert to authenticated
+  with check (
+    (select alliance_private.staff_role()) in ('council', 'admin')
+    and user_id <> (select auth.uid())
+  );
+drop policy player_links_update on public.alliance_player_links;
+create policy player_links_update on public.alliance_player_links for update to authenticated
+  using (
+    (select alliance_private.staff_role()) in ('council', 'admin')
+    and user_id <> (select auth.uid())
+  )
+  with check (
+    (select alliance_private.staff_role()) in ('council', 'admin')
+    and user_id <> (select auth.uid())
+  );
 
 create function public.my_player_link_request()
 returns table (player_id text, status text)
@@ -69,7 +87,7 @@ $$;
 revoke all on function public.pending_player_link_requests() from public, anon;
 grant execute on function public.pending_player_link_requests() to authenticated;
 
-create function public.review_player_link_request(target_user_id uuid, approve boolean)
+create function public.review_player_link_request(target_user_id uuid, expected_player_id text, approve boolean)
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -88,6 +106,9 @@ begin
   if not found then
     raise exception 'Pending request not found';
   end if;
+  if request_row.player_id is distinct from expected_player_id then
+    raise exception 'Request changed; refresh before reviewing';
+  end if;
   if approve then
     if not exists (
       select 1 from alliance_private.roles r
@@ -104,5 +125,5 @@ begin
   where user_id = target_user_id;
 end
 $$;
-revoke all on function public.review_player_link_request(uuid, boolean) from public, anon;
-grant execute on function public.review_player_link_request(uuid, boolean) to authenticated;
+revoke all on function public.review_player_link_request(uuid, text, boolean) from public, anon;
+grant execute on function public.review_player_link_request(uuid, text, boolean) to authenticated;

@@ -74,7 +74,7 @@ export interface Database {
         Args: Record<string, never>;
         Returns: { user_id: string; player_id: string; governor_name: string; discord_id: string; discord_name: string }[];
       };
-      review_player_link_request: { Args: { target_user_id: string; approve: boolean }; Returns: undefined };
+      review_player_link_request: { Args: { target_user_id: string; expected_player_id: string; approve: boolean }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

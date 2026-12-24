@@ -72,17 +72,19 @@ export function MemberIdentity({ client, role, linked, refreshProfile }: Props) 
     }
   }
 
-  async function review(userId: string, approve: boolean) {
+  async function review(userId: string, playerId: string, approve: boolean) {
     setWorking(true);
     setMessage("");
     try {
-      const { error } = await client.rpc("review_player_link_request", { target_user_id: userId, approve });
+      const { error } = await client.rpc("review_player_link_request", {
+        target_user_id: userId, expected_player_id: playerId, approve,
+      });
       if (error) throw error;
       setMessage(approve ? "Member link approved." : "Member link declined.");
       await Promise.all([load(), refreshProfile()]);
     } catch {
       console.error("Member link review failed");
-      setMessage("The request could not be reviewed. Check that the account and member are not already linked, and ask another council member to review your own request.");
+      setMessage("The request could not be reviewed. Refresh the list, check the account and member are not already linked, and ask another council member to review your own request.");
     } finally {
       setWorking(false);
     }
@@ -129,6 +131,7 @@ export function MemberIdentity({ client, role, linked, refreshProfile }: Props) 
         <div className="card">
           <h2>Member verification</h2>
           <p className="card-description">Verify the Discord ID with the member before approving. Another council member must approve your own request.</p>
+          <button className="btn btn-small btn-ghost" type="button" disabled={working} onClick={() => void load()}>Refresh requests</button>
           {pending.length === 0 ? <p className="muted">No requests awaiting verification.</p> : (
             <ul className="identity-requests">
               {pending.map((item) => (
@@ -137,8 +140,8 @@ export function MemberIdentity({ client, role, linked, refreshProfile }: Props) 
                   <span>Discord: {item.discord_name || "Unknown name"} ({item.discord_id})</span>
                   <span>Account: {item.user_id}</span>
                   <div className="private-access-actions">
-                    <button className="btn btn-small btn-primary" type="button" disabled={working} onClick={() => void review(item.user_id, true)}>Approve {item.governor_name}</button>
-                    <button className="btn btn-small btn-ghost" type="button" disabled={working} onClick={() => void review(item.user_id, false)}>Decline {item.governor_name}</button>
+                    <button className="btn btn-small btn-primary" type="button" disabled={working} onClick={() => void review(item.user_id, item.player_id, true)}>Approve {item.governor_name}</button>
+                    <button className="btn btn-small btn-ghost" type="button" disabled={working} onClick={() => void review(item.user_id, item.player_id, false)}>Decline {item.governor_name}</button>
                   </div>
                 </li>
               ))}

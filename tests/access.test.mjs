@@ -131,6 +131,8 @@ test("database requires a Discord identity and assigned role for private access"
     await denied("select public.request_player_link('8')");
     await denied("select * from public.pending_player_link_requests()");
 
+    await db.exec("reset role");
+    await db.query("insert into public.alliance_roster (id, governor_name, source) values ('10', 'Another', 'test')");
     await as(applicant, "email");
     await denied("select public.request_player_link('8')");
     await as(applicant);
@@ -140,7 +142,7 @@ test("database requires a Discord identity and assigned role for private access"
     assert.equal(await scalar("select count(*) from public.alliance_player_links"), 0);
     await denied("insert into public.alliance_player_links (user_id, player_id) values ($1, '8')", [applicant]);
     await denied("select * from public.pending_player_link_requests()");
-    await denied("select public.review_player_link_request($1, true)", [applicant]);
+    await denied("select public.review_player_link_request($1, '8', true)", [applicant]);
 
     await as(council);
     assert.equal(await scalar("select public.alliance_role()"), "council");
@@ -150,19 +152,27 @@ test("database requires a Discord identity and assigned role for private access"
     await denied("select public.set_alliance_role($1, 'admin')", [stranger]);
     await denied("select public.set_alliance_role($1, 'member')", [admin]);
     assert.equal(await scalar("select count(*) from public.pending_player_link_requests()"), 1);
-    await db.query("select public.review_player_link_request($1, false)", [applicant]);
+    await as(applicant);
+    await db.query("select public.request_player_link('10')");
+    await as(council);
+    await assert.rejects(() => db.query("select public.review_player_link_request($1, '8', true)", [applicant]), /Request changed/);
+    await as(applicant);
+    assert.equal(await scalar("select count(*) from public.alliance_player_links"), 0);
+    await db.query("select public.request_player_link('8')");
+    await as(council);
+    await db.query("select public.review_player_link_request($1, '8', false)", [applicant]);
     await as(applicant);
     assert.equal(await scalar("select status from public.my_player_link_request()"), "rejected");
     await db.query("select public.request_player_link('8')");
     await as(council);
-    await db.query("select public.review_player_link_request($1, true)", [applicant]);
+    await db.query("select public.review_player_link_request($1, '8', true)", [applicant]);
     await as(applicant);
     assert.equal(await scalar("select player_id from public.alliance_player_links"), "8");
     await assert.rejects(() => db.query("select public.request_player_link('8')"), /already linked/);
 
     await as(stranger);
     assert.equal(await scalar("select public.alliance_role()"), "member");
-    assert.equal(await scalar("select count(*) from public.alliance_roster"), 2);
+    assert.equal(await scalar("select count(*) from public.alliance_roster"), 3);
     assert.equal(await scalar("select count(*) from public.alliance_events"), 2);
     assert.equal(await scalar("select count(*) from public.alliance_player_links"), 0);
     await denied("select * from alliance_private.member_grants");
@@ -170,14 +180,17 @@ test("database requires a Discord identity and assigned role for private access"
     await db.exec("reset role");
     await db.query("insert into public.alliance_roster (id, governor_name, source) values ('9', 'Admin member', 'test')");
     await as(admin);
+    await denied("insert into public.alliance_player_links (user_id, player_id) values ($1, '9')", [admin]);
     await db.query("select public.request_player_link('9')");
-    await denied("select public.review_player_link_request($1, true)", [admin]);
+    await denied("select public.review_player_link_request($1, '9', true)", [admin]);
     assert.equal(await scalar("select count(*) from public.alliance_player_links where user_id = $1", [admin]), 0);
     await as(council);
-    await db.query("select public.review_player_link_request($1, true)", [admin]);
+    await db.query("select public.review_player_link_request($1, '9', true)", [admin]);
     await as(admin);
     assert.equal(await scalar("select player_id from public.alliance_player_links where user_id = $1", [admin]), "9");
     assert.equal(await scalar("select public.alliance_role()"), "admin");
+    const selfUpdate = await db.query("update public.alliance_player_links set player_id = '7' where user_id = $1", [admin]);
+    assert.equal(selfUpdate.affectedRows, 0);
   } finally {
     await db.close();
   }
