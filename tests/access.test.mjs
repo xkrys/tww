@@ -166,6 +166,9 @@ test("database requires a Discord identity and assigned role for private access"
     await db.query("select public.request_player_link('8')");
     await as(council);
     await db.query("select public.review_player_link_request($1, '8', true)", [applicant]);
+    const staffUpdate = await db.query("update public.alliance_player_links set player_id = '10' where user_id = $1", [applicant]);
+    assert.equal(staffUpdate.affectedRows, 1);
+    await db.query("update public.alliance_player_links set player_id = '8' where user_id = $1", [applicant]);
     await as(applicant);
     assert.equal(await scalar("select player_id from public.alliance_player_links"), "8");
     await assert.rejects(() => db.query("select public.request_player_link('8')"), /already linked/);
