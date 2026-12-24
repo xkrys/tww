@@ -58,7 +58,7 @@ The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `
 
 5. Add provider settings directly in Supabase Edge Function Secrets; never commit them or paste credentials into chat. Required names are `MIGHTPULSE_API_KEY`, `MIGHTPULSE_KINGDOM_ID`, `MIGHTPULSE_ALLIANCE_TAG`, `JEABSLIST_API_KEY`, `JEABSLIST_KINGDOM_ID`, `JEABSLIST_ALLIANCE_ID`, `JEABSLIST_MAP_X`, `JEABSLIST_MAP_Y`, and `JEABSLIST_MAP_RADIUS`. Supabase supplies the URL, anon key, and service-role key to Edge Functions. Manual sync verifies the caller's Discord-backed council/admin role before using the service-role key.
 6. Bootstrap the first admin only after verifying the Discord-linked Supabase Auth user ID in the provider dashboard. Insert that ID as `admin` into `alliance_private.roles` using the privileged SQL editor.
-7. Link a verified Supabase Auth user to their provider roster ID in `public.alliance_player_links`. Council/admin roles can manage links; confirm identity before creating a link. The profile page shows an empty state until a link exists.
+7. After applying and reviewing `202612240001_member_link_requests.sql`, an already-authorized Discord account can request a roster identity on the profile page. Council/admin users must independently verify the Discord ID before approving; a requester cannot approve their own link. Pending requests do not create links or grant roles. Existing links remain intact. Users can refresh their verification status after approval.
 8. Test Discord sign-in, assigned-member access, denial for unassigned or non-Discord sessions, profile linking, and provider sync against production only after an administrator approves the plan and verifies security.
 
 ### Twice-daily provider sync
@@ -76,6 +76,7 @@ The separate `scheduled-sync` Edge Function accepts only a Supabase secret API k
 - **Member profile:** The authenticated user's roster entry is selected through `alliance_player_links`; users cannot create or change their own link.
 - **Schedule/events:** Stored in `public.alliance_events`; council/admin accounts can manage records through an authorized database client.
 - **Hive assignments and Bear Trap records:** Tables and private reads are ready, but initial data and management workflows are not supplied. These panels intentionally show empty states until the alliance provides data.
+- **Hive map:** Shows synced player coordinates, map entities, and assigned positions. The grass background is decorative and does not represent provider terrain.
 - The sync function upserts source results and records their sync time. It does not delete old rows when providers omit a member.
 
 Local tests use PGlite to simulate authorization policies and mock provider APIs. Passing them does not replace testing against the target Supabase project, its API gateway, Discord OAuth, or deployed Edge Functions.

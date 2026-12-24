@@ -3,11 +3,11 @@ import type { TwwSupabaseClient } from "./supabase";
 
 type Tables = Database["public"]["Tables"];
 export type RosterRow = Pick<Tables["alliance_roster"]["Row"],
-  "governor_name" | "role" | "town_center_level" | "power" | "kills" | "coordinates">;
+  "id" | "governor_name" | "role" | "town_center_level" | "power" | "kills" | "coordinates">;
 export type ProfileRow = RosterRow;
 export type HiveEntityRow = Pick<Tables["alliance_hive_entities"]["Row"], "id" | "entity_type" | "x" | "y">;
 export type HiveAssignmentRow = Pick<Tables["alliance_hive_assignments"]["Row"],
-  "governor_name" | "assigned_x" | "assigned_y">;
+  "player_id" | "governor_name" | "assigned_x" | "assigned_y">;
 export type EventRow = Pick<Tables["alliance_events"]["Row"], "title" | "starts_at" | "details">;
 export type RecordRow = Pick<Tables["alliance_records"]["Row"],
   "record_date" | "trap" | "podium" | "governor_name" | "damage" | "details">;
@@ -62,7 +62,7 @@ async function loadProfile(client: TwwSupabaseClient, userId: string): Promise<P
     if (!link) return { status: "ready", rows: [] };
 
     const { data: profile, error: profileError } = await client.from("alliance_roster")
-      .select("governor_name,role,town_center_level,power,kills,coordinates")
+      .select("id,governor_name,role,town_center_level,power,kills,coordinates")
       .eq("id", link.player_id)
       .maybeSingle();
     if (profileError) throw profileError;
@@ -77,13 +77,13 @@ export async function loadPrivateData(client: TwwSupabaseClient, userId: string)
   const [profile, roster, hiveEntities, hiveAssignments, schedule, records] = await Promise.all([
     loadProfile(client, userId),
     loadRows("roster", client.from("alliance_roster")
-      .select("governor_name,role,town_center_level,power,kills,coordinates")
+      .select("id,governor_name,role,town_center_level,power,kills,coordinates")
       .order("governor_name")),
     loadRows("hive map", client.from("alliance_hive_entities")
       .select("id,entity_type,x,y")
       .order("entity_type")),
     loadRows("hive assignments", client.from("alliance_hive_assignments")
-      .select("governor_name,assigned_x,assigned_y")
+      .select("player_id,governor_name,assigned_x,assigned_y")
       .order("governor_name")),
     loadRows("schedule", client.from("alliance_events")
       .select("title,starts_at,details")

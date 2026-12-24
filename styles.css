@@ -13,7 +13,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: radial-gradient(ellipse at 50% -16%, #102b3b 0, transparent 48%), var(--background); color: var(--text); font: 1rem/1.5 system-ui, -apple-system, sans-serif; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -65,6 +65,31 @@ em { color: var(--accent); font-weight: 400; }
 .member-access-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; margin-top: 12px; }
 .member-access-form label { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; }
 .member-access-form input { min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid #3a526a; border-radius: 8px; background: #09111d; color: var(--text); }
+.member-identity-form { display: grid; gap: 8px; margin-top: 16px; }
+.member-identity-form select { min-width: 0; min-height: 48px; padding: 8px 10px; border: 1px solid #3a526a; border-radius: 8px; background: var(--background); color: var(--text); }
+.member-identity-form .btn { justify-self: start; }
+.identity-requests { display: grid; gap: 12px; list-style: none; padding: 0; }
+.identity-requests li { display: grid; gap: 3px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.identity-requests li span { color: var(--muted); }
+.hive-map-card { margin-top: 12px; }
+.hive-map-count { color: var(--muted); font-size: .875rem; }
+.hive-map-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 18px 0 10px; color: var(--text); font-size: .875rem; }
+.hive-map-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.hive-map-legend i { width: 12px; height: 12px; display: inline-block; border: 1px solid #fff; }
+.legend-player { background: #75f6dc; border-radius: 50%; }
+.legend-landmark { background: #ffc878; border-radius: 2px; }
+.legend-assignment { background: #b6a4ff; transform: rotate(45deg); }
+.hive-map-hint { color: var(--muted); font-size: .875rem; margin: 0 0 8px; }
+.hive-map-frame { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid #3c7566; border-radius: 12px; background: #173c36; }
+.hive-map { display: block; width: 100%; min-width: 700px; height: auto; }
+.map-marker { cursor: pointer; stroke: #081d1b; stroke-width: 2; }
+.map-marker-player { fill: #75f6dc; }
+.map-marker-landmark { fill: #ffc878; }
+.map-marker-assignment { fill: #b6a4ff; }
+.map-marker.selected { stroke: white; stroke-width: 5; }
+.map-details { display: grid; gap: 8px; margin-top: 16px; }
+.map-details select { min-width: 0; min-height: 48px; padding: 8px; border: 1px solid #3a526a; border-radius: 8px; background: var(--background); color: var(--text); }
+.map-details p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .btn:disabled { cursor: not-allowed; opacity: .55; }
 .page-heading { margin: 10px 0 28px; }
 .page-heading h1 { font-size: clamp(2.6rem, 8vw, 4.5rem); }

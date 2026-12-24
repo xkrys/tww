@@ -11,6 +11,8 @@ import {
 } from "../lib/private-data";
 import { createTwwSupabaseClient, type TwwSupabaseClient } from "../lib/supabase";
 import { formatNumber } from "../domain/calculator";
+import { MemberIdentity } from "./MemberIdentity";
+import { HiveMap } from "./HiveMap";
 
 const INITIAL_STATUS = "Sign in to view roster, hive, schedule, and records.";
 
@@ -25,6 +27,7 @@ export interface PrivateAccessState {
   signInWithDiscord: () => Promise<void>;
   signOut: () => Promise<void>;
   syncSources: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 export function usePrivateAccess(): PrivateAccessState {
@@ -147,6 +150,12 @@ export function usePrivateAccess(): PrivateAccessState {
   }, [client, refreshAccess]);
 
   const userId = session?.user.id;
+  const refreshProfile = useCallback(async () => {
+    if (!client || !userId) return;
+    const request = generation.current;
+    const privateData = await loadPrivateData(client, userId);
+    if (mounted.current && request === generation.current) setData(privateData);
+  }, [client, userId]);
   const syncSources = useCallback(async () => {
     if (!client || !userId) return;
     setWorking(true);
@@ -179,6 +188,7 @@ export function usePrivateAccess(): PrivateAccessState {
     signInWithDiscord,
     signOut,
     syncSources,
+    refreshProfile,
   };
 }
 
@@ -257,28 +267,6 @@ interface PrivateDataPanelsProps {
 }
 
 export function PrivateDataPanels({ activeTab, data, access }: PrivateDataPanelsProps) {
-  const hiveRows = [
-    ...data.hiveEntities.rows.map((entity) => ({
-      category: entity.entity_type,
-      name: entity.id,
-      x: entity.x,
-      y: entity.y,
-    })),
-    ...data.hiveAssignments.rows.map((assignment) => ({
-      category: "Assigned member",
-      name: assignment.governor_name,
-      x: assignment.assigned_x,
-      y: assignment.assigned_y,
-    })),
-  ];
-  const hiveStatus = data.hiveEntities.status === "error" || data.hiveAssignments.status === "error"
-    ? "error"
-    : data.hiveEntities.status === "loading" || data.hiveAssignments.status === "loading"
-      ? "loading"
-      : data.hiveEntities.status === "locked" || data.hiveAssignments.status === "locked"
-        ? "locked"
-        : "ready";
-
   return (
     <>
       <section id="tab-profile" className={`panel${activeTab === "profile" ? " active" : ""}`} aria-labelledby="profile-title">
@@ -287,10 +275,13 @@ export function PrivateDataPanels({ activeTab, data, access }: PrivateDataPanels
           <h1 id="profile-title">Your <em>profile.</em></h1>
           <p>Your alliance details, when linked to your member account.</p>
         </div>
+        {access.client && access.role && data.profile.status === "ready" && (
+          <MemberIdentity client={access.client} role={access.role} linked={data.profile.rows.length > 0} refreshProfile={access.refreshProfile} />
+        )}
         <PrivateTable
           title="Alliance profile"
           state={data.profile}
-          emptyMessage="No alliance profile is linked to this account yet. Ask a council member to link your sign-in to your roster entry."
+          emptyMessage="No alliance profile is linked to this account yet. Request verification above or contact a council member."
           columns={[
             { label: "Governor", value: (row) => row.governor_name },
             { label: "Role", value: (row) => row.role },
@@ -318,17 +309,7 @@ export function PrivateDataPanels({ activeTab, data, access }: PrivateDataPanels
         />
       </section>
       <section id="tab-hive" className={`panel${activeTab === "hive" ? " active" : ""}`} aria-label="Hive map">
-        <PrivateTable
-          title="Hive map & assigned positions"
-          state={{ status: hiveStatus, rows: hiveRows }}
-          emptyMessage="No map or assigned positions have been synced yet."
-          columns={[
-            { label: "Type", value: (row) => row.category },
-            { label: "Entity / member", value: (row) => row.name },
-            { label: "X", value: (row) => row.x },
-            { label: "Y", value: (row) => row.y },
-          ]}
-        />
+        <HiveMap data={data} />
       </section>
       <section id="tab-schedule" className={`panel${activeTab === "schedule" ? " active" : ""}`} aria-label="Events and schedule">
         <PrivateTable

@@ -19,6 +19,7 @@ function accessState() {
     signInWithDiscord: async () => {},
     signOut: async () => {},
     syncSources: async () => {},
+    refreshProfile: async () => {},
   };
 }
 
