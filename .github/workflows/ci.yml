@@ -28,3 +28,83 @@ jobs:
           deno-version: v2.x
       - run: deno check --no-lock --node-modules-dir=none supabase/functions/sync-sources/index.ts supabase/functions/scheduled-sync/index.ts
       - run: deno test --no-lock --node-modules-dir=none --allow-env supabase/functions/_shared/scheduled-handler.test.ts
+
+  deploy-dev:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: dev-pages
+      url: https://xkrys.github.io/tww-dev/
+    concurrency:
+      group: pages-dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build development site
+        env:
+          VITE_BASE_PATH: /tww-dev/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+          npm run build
+      - uses: actions/checkout@v4
+        with:
+          repository: xkrys/tww-dev
+          ref: main
+          path: published-dev
+          ssh-key: ${{ secrets.DEV_PAGES_DEPLOY_KEY }}
+      - name: Publish development site
+        run: |
+          git -C published-dev rm -r --ignore-unmatch assets
+          cp -R dist/. published-dev/
+          touch published-dev/.nojekyll
+          git -C published-dev add -A
+          git -C published-dev -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --allow-empty -m "Deploy ${GITHUB_SHA}"
+          git -C published-dev push origin main
+
+  deploy-main:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build production site
+        env:
+          VITE_BASE_PATH: /tww/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+          npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

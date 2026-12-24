@@ -6,7 +6,7 @@ The app starts at a mandatory sign-in gate and only opens after Supabase confirm
 
 ## Current setup status
 
-The Supabase project configured in the local `.env.local` is live production. The initial access migration (`202612230001_access.sql`) and Discord-only forward migration (`202612230002_require_discord_provider.sql`) are applied. The forward migration preserves app data, role assignments, and legacy private-table rows while removing shared-password RPCs and requiring a Discord provider claim plus an assigned role. The existing admin role is intact; preflight confirmed there were no app rows or legacy password/grant rows. All seven public app tables have RLS enabled. Both sync Edge Functions and the twice-daily UTC job are configured. A separate mobile preview host is not deployed.
+The configured Supabase project is live production. The initial access migration (`202612230001_access.sql`) and Discord-only forward migration (`202612230002_require_discord_provider.sql`) are applied. The forward migration preserves app data, role assignments, and legacy private-table rows while removing shared-password RPCs and requiring a Discord provider claim plus an assigned role. The existing admin role is intact; preflight confirmed there were no app rows or legacy password/grant rows. All seven public app tables have RLS enabled. Both sync Edge Functions and the twice-daily UTC job are configured.
 
 Do not reapply or edit the initial migration; use a new versioned migration for future schema changes. The Supabase Security Advisor flags authenticated `SECURITY DEFINER` RPCs and policies available to authenticated sessions. Database role checks require the current JWT provider to be Discord and the user to have an assigned alliance role; the `anon` database role has no direct reads of app tables or execution of app RPCs. Passing local policy tests does not validate future production changes.
 
@@ -21,23 +21,21 @@ deno check --no-lock --node-modules-dir=none supabase/functions/sync-sources/ind
 deno test --no-lock --node-modules-dir=none --allow-env supabase/functions/_shared/scheduled-handler.test.ts
 ```
 
-Vite serves the app locally at its development URL. The production build is written to `dist/` with the `/tww/` asset base used by `https://xkrys.github.io/tww/`. `VITE_BASE_PATH` can override the asset base; use `/` for a separate preview host.
+Vite serves the app locally at its development URL. Production builds are written to `dist/`. `VITE_BASE_PATH` overrides the asset base, which defaults to `/tww/`.
 
-The existing production Pages site is served from the `sd62829-stla-alliance-website` branch root. GitHub Pages provides one site for this repository, so switching its source or deploying a Vite Pages workflow would replace the existing site. Keep production Pages unchanged and use a separate static-host project or a separate Pages repository/site for a preview. The new `dev` branch does not itself create a separate deployment.
+### GitHub Pages deployments
 
-GitHub Actions is configured to run tests and a production build on pushes and pull requests to `dev` and `main`. The workflow must exist on each branch to run on its pushes. It does not deploy; automatic publication needs a hosting target.
+GitHub Actions tests and builds pushes and pull requests to `dev` and `main`. Successful pushes deploy `dev` to https://xkrys.github.io/tww-dev/ via the separate `xkrys/tww-dev` Pages repository. For `main` pushes to deploy to https://xkrys.github.io/tww/, this workflow must first reach `main` and production Pages must use GitHub Actions as its source. Manual workflow runs on either configured branch also deploy.
 
-### Separate-host preview
+The `dev-pages` environment is restricted to the `dev` branch and holds a deploy key with write access only to the separate hosting repository. The `github-pages` environment controls production deployment. The repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` contain only public browser configuration; builds fail if either is missing. Both sites connect to the live Supabase project and use Discord-only authorization and database RLS. Their URLs must be allowed in Supabase Auth redirect settings.
 
-Build and test the frontend for a separate-origin preview with:
+To check the development asset base locally:
 
 ```sh
 npm ci
 npm test
-VITE_BASE_PATH=/ npm run build
+VITE_BASE_PATH=/tww-dev/ npm run build
 ```
-
-The configured Supabase project is live production, not staging. Do not publish a preview that connects to it until an administrator verifies production access policies and approves the test scope. After approval, set only the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` build variables on the separate host and add its URL to the Supabase Auth redirect allowlist and Discord OAuth callback configuration. No separate hosting provider or deployment credentials are configured in this repository, so this setup does not deploy or alter the production Pages site.
 
 The sync function's CORS allowlist supports Vite at `http://localhost:5173` or `http://127.0.0.1:5173` and local preview on port `8000`. Its preflight permits the `x-client-info` header sent by Supabase JS.
 
