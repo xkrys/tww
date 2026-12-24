@@ -143,7 +143,7 @@ export function usePrivateAccess(): PrivateAccessState {
       if (error) throw error;
       await refreshAccess(null);
     } catch (error) {
-      reportAccessError(error, setStatus);
+      reportAccessError(error, (message) => setStatus(`Sign out failed. ${message}`));
     } finally {
       setWorking(false);
     }
@@ -244,7 +244,7 @@ export function AccessNotice({ access, mode = "dashboard" }: AccessNoticeProps) 
             <span><strong>THE WICKED WOUNDED</strong><small>ALLIANCE HUB <span>·</span> KINGDOM 2406</small></span>
           </a>
           <p className="eyebrow">MEMBERS ONLY / 2406</p>
-          <h1 className="auth-title" id="auth-title">Your alliance.<br /><em>Your signal.</em></h1>
+          <h1 className="auth-title" id="auth-title" tabIndex={-1}>Your alliance.<br /><em>Your signal.</em></h1>
           <p className="auth-description">Sign in is required before entering the alliance hub. Private data is protected by server-side access policies.</p>
           <div className="auth-access">{content}</div>
         </section>
@@ -272,7 +272,7 @@ export function PrivateDataPanels({ activeTab, data, access }: PrivateDataPanels
       <section id="tab-profile" className={`panel${activeTab === "profile" ? " active" : ""}`} aria-labelledby="profile-title">
         <div className="page-heading">
           <p className="eyebrow">MEMBER PROFILE</p>
-          <h1 id="profile-title">Your <em>profile.</em></h1>
+          <h1 id="profile-title" tabIndex={-1}>Your <em>profile.</em></h1>
           <p>Your alliance details, when linked to your member account.</p>
         </div>
         {access.client && access.role && data.profile.status === "ready" && (

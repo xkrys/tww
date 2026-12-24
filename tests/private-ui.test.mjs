@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "../src/App.tsx";
 import { AccessNotice, PrivateDataPanels, reportAccessError } from "../src/components/PrivateAccess.tsx";
+import { ProfileMenu } from "../src/components/ProfileMenu.tsx";
 import { emptyPrivateData } from "../src/lib/private-data.ts";
 import { createTwwSupabaseClient } from "../src/lib/supabase.ts";
 
@@ -82,6 +83,38 @@ test("the access gate requires Discord sign-in without a member-access alternati
 
   assert.match(gateMarkup, /Sign in with Discord/);
   assert.doesNotMatch(markup, /Member access|Alliance member password|Unlock private data|use member access/i);
+});
+
+test("account badge prefers the verified alliance profile and offers real account actions", () => {
+  const markup = renderToStaticMarkup(createElement(ProfileMenu, {
+    session: { user: { user_metadata: { full_name: "Discord name" } } },
+    role: "admin",
+    profile: { status: "ready", rows: [{ governor_name: "Alliance name" }] },
+    working: false,
+    status: "",
+    onProfile: () => {},
+    onSignOut: async () => {},
+  }));
+
+  assert.match(markup, /aria-label="Account menu for Alliance name"/);
+  assert.match(markup, /aria-expanded="false"/);
+  assert.match(markup, /Your profile/);
+  assert.match(markup, /Sign out/);
+  assert.doesNotMatch(markup, /Settings/);
+});
+
+test("unlinked account badge falls back to the Discord name", () => {
+  const markup = renderToStaticMarkup(createElement(ProfileMenu, {
+    session: { user: { user_metadata: { name: "Discord name" } } },
+    role: "member",
+    profile: { status: "ready", rows: [] },
+    working: false,
+    status: "",
+    onProfile: () => {},
+    onSignOut: async () => {},
+  }));
+
+  assert.match(markup, /aria-label="Account menu for Discord name"/);
 });
 
 test("reuses one Supabase client across repeated initialization", () => {

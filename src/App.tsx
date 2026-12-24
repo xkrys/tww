@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Calculator } from "./components/Calculator";
 import { AccessNotice, PrivateDataPanels, usePrivateAccess } from "./components/PrivateAccess";
+import { ProfileMenu } from "./components/ProfileMenu";
 import type { TabName } from "./types";
 
 const tabs: { name: TabName; label: string }[] = [
@@ -15,6 +16,15 @@ const tabs: { name: TabName; label: string }[] = [
 export function App() {
   const [activeTab, setActiveTab] = useState<TabName>("profile");
   const access = usePrivateAccess();
+  const hadAccess = useRef(false);
+
+  useEffect(() => {
+    if (access.role) hadAccess.current = true;
+    else if (access.accessResolved && hadAccess.current) {
+      hadAccess.current = false;
+      document.getElementById("auth-title")?.focus();
+    }
+  }, [access.role, access.accessResolved]);
 
   if (!access.role) return <AccessNotice access={access} mode="gate" />;
 
@@ -29,7 +39,21 @@ export function App() {
               <small>ALLIANCE HUB <span>·</span> KINGDOM 2406</small>
             </span>
           </a>
-          <span className="header-status"><span aria-hidden="true" /> PRIVATE HUB</span>
+          <div className="header-actions">
+            <span className="header-status"><span aria-hidden="true" /> PRIVATE HUB</span>
+            <ProfileMenu
+              session={access.session}
+              role={access.role}
+              profile={access.data.profile}
+              working={access.working}
+              status={access.status}
+              onProfile={() => {
+                setActiveTab("profile");
+                requestAnimationFrame(() => document.getElementById("profile-title")?.focus());
+              }}
+              onSignOut={access.signOut}
+            />
+          </div>
         </div>
         <nav className="tabs nav-shell" aria-label="Alliance sections">
           {tabs.map((tab) => (

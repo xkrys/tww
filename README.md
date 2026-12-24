@@ -74,6 +74,7 @@ The separate `scheduled-sync` Edge Function accepts only a Supabase secret API k
 
 - **Roster and hive map:** A council/admin member can invoke `sync-sources`. It merges MightPulse and Jeabslist member data by provider ID and stores normalized map coordinates. Provider adapters are server-side; API keys never reach the browser.
 - **Member profile:** The authenticated user's roster entry is selected through `alliance_player_links`; users cannot create or change their own link.
+- **Account menu:** The header badge shows the linked member name (or Discord name when unlinked), provides a shortcut to the profile, and signs out of the hub.
 - **Schedule/events:** Stored in `public.alliance_events`; council/admin accounts can manage records through an authorized database client.
 - **Hive assignments and Bear Trap records:** Tables and private reads are ready, but initial data and management workflows are not supplied. These panels intentionally show empty states until the alliance provides data.
 - **Hive map:** Shows synced player coordinates, map entities, and assigned positions. The grass background is decorative and does not represent provider terrain.
